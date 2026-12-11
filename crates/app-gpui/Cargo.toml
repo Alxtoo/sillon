@@ -1,0 +1,39 @@
+[package]
+name = "ytm-revamped-gpui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ytm-app-runtime.workspace = true
+ytm-core.workspace = true
+ytm-integrations.workspace = true
+ytm-player.workspace = true
+ytm-extensions.workspace = true
+image.workspace = true
+gpui-kit = "=0.9.0"
+accesskit = "=0.24.1"
+taffy = "=0.15.0"
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+async-channel = "2"
+raw-window-handle = "0.6"
+windows = { workspace = true, features = [
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Variant",
+] }
+
+[dev-dependencies]
+ytm-app-runtime = { workspace = true, features = ["test-support"] }
+gpui-kit = { version = "=0.9.0", features = ["test-support"] }
+tempfile.workspace = true
+# The P11.5e seed writes its expected rules exactly as the store serializes them.
+serde_json.workspace = true
+
+[build-dependencies]
+embed-resource = "3"

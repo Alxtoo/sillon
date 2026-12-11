@@ -1,0 +1,114 @@
+name: Release
+
+# A v* tag builds, tests and packages the ZIP and installer, then opens a draft release.
+# A manual run (on a branch or a tag) only builds the downloads as a workflow artifact.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.99'
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.4.0'
+          cache: npm
+          cache-dependency-path: bridge/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-1.99-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: vendor/.downloads
+          key: ${{ runner.os }}-vendor-${{ hashFiles('tools/deps.json') }}
+      - name: Check tag matches the Cargo version
+        if: github.ref_type == 'tag'
+        run: |
+          $app = (cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'ytm-revamped'
+          if ("v$($app.version)" -cne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match Cargo version $($app.version)." }
+      - name: Fetch verified dependencies
+        run: pwsh tools/fetch-deps.ps1
+      - name: Install bridge dependencies
+        working-directory: bridge
+        run: npm ci
+      - name: Test bridge
+        working-directory: bridge
+        run: npm test
+      - name: Build bridge
+        working-directory: bridge
+        run: npm run build
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Build release binaries
+        run: cargo build --locked --release -p ytm-revamped -p ytm-revamped-gpui --bins --target x86_64-pc-windows-msvc
+      - name: Test PE import check
+        run: pwsh tools/test-pe-imports.ps1
+      - name: Install Inno Setup
+        run: |
+          if (-not (Get-Command ISCC.exe -ErrorAction Ignore) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Package ZIP and installer
+        run: pwsh tools/package.ps1 -SkipBuild -Installer
+      - name: Test installer
+        run: |
+          $setup = Get-Item dist/ytm-revamped-*-win-x64-setup.exe
+          pwsh tools/test-installer.ps1 -Setup $setup.FullName -Payload ($setup.FullName -replace '-win-x64-setup\.exe$') -Upgrade
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytm-revamped-release
+          path: |
+            dist/ytm-revamped-*-win-x64.zip
+            dist/ytm-revamped-*-win-x64-setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    # Only a pushed v* tag releases; a manual run, even on a tag, stops at the artifact.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ytm-revamped-release
+          path: dist
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=(--draft --verify-tag --title "Sillon $TAG" --notes-file packaging/release-notes.md)
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" dist/*.zip dist/*-setup.exe dist/SHA256SUMS.txt "${flags[@]}"

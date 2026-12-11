@@ -1,0 +1,37 @@
+[package]
+name = "ytm-app-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Offline fixture seams for frontend tests; absent from release builds.
+test-support = ["tokio/test-util"]
+
+[dependencies]
+ytm-core.workspace = true
+ytm-stream.workspace = true
+ytm-player.workspace = true
+ytm-integrations.workspace = true
+ytm-extensions.workspace = true
+anyhow.workspace = true
+image.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+url.workspace = true
+windows.workspace = true
+minisign-verify = "0.3.2"
+semver = "1.0.28"
+
+[dev-dependencies]
+minisign = "0.11.0"
+tokio = { workspace = true, features = ["test-util"] }

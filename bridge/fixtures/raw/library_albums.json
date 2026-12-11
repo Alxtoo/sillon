@@ -1,0 +1,2221 @@
+{
+  "contents": {
+    "singleColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "content": {
+              "sectionListRenderer": {
+                "contents": [
+                  {
+                    "gridRenderer": {
+                      "itemSize": "x-17",
+                      "items": [
+                        {
+                          "musicTwoRowItemRenderer": {
+                            "aspectRatio": "x-3",
+                            "menu": {
+                              "menuRenderer": {
+                                "accessibility": {
+                                  "accessibilityData": {
+                                    "label": "Text 17"
+                                  }
+                                },
+                                "items": [
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-1",
+                                          "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 4"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-2",
+                                          "playlistId": "RDoKe2ii8aeC2cCqAcUqc8qAwAIAKkK8UWMYuEYioee2gKa"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 5"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 7"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-4",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 6"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 9"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-5",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 8"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "status": "LIKE",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                          }
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 10"
+                                          }
+                                        ]
+                                      },
+                                      "isToggled": true,
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "actions": [
+                                            {
+                                              "hideEnclosingAction": {
+                                                "hack": true
+                                              }
+                                            }
+                                          ],
+                                          "status": "INDIFFERENT",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                          }
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 11"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemDownloadRenderer": {
+                                      "serviceEndpoint": {
+                                        "offlinePlaylistEndpoint": {
+                                          "action": "UNKNOWN_ENUM",
+                                          "offlineability": {
+                                            "offlineabilityRenderer": {
+                                              "offlineable": true
+                                            }
+                                          },
+                                          "onAddCommand": {
+                                            "getDownloadActionCommand": {
+                                              "params": "fake-token-3",
+                                              "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                            }
+                                          },
+                                          "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "addToPlaylistEndpoint": {
+                                          "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 12"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "browseEndpoint": {
+                                          "browseEndpointContextSupportedConfigs": {
+                                            "browseEndpointContextMusicConfig": {
+                                              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                            }
+                                          },
+                                          "browseId": "UCcqc2qASQUOSiYac866SmGs"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 13"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "shareEntityEndpoint": {
+                                          "serializedShareEntity": "x-6",
+                                          "sharePanelType": "x-7"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 14"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-4"
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 15"
+                                          }
+                                        ]
+                                      },
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-5"
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 16"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseEndpointContextSupportedConfigs": {
+                                  "browseEndpointContextMusicConfig": {
+                                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                  }
+                                },
+                                "browseId": "MPREb_SK8ASYwMA2W"
+                              }
+                            },
+                            "subtitle": {
+                              "runs": [
+                                {
+                                  "text": "Album"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                        }
+                                      },
+                                      "browseId": "UCcqc2qASQUOSiYac866SmGs"
+                                    }
+                                  },
+                                  "text": "Text 3"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "text": "2018"
+                                }
+                              ]
+                            },
+                            "thumbnailOverlay": {
+                              "musicItemThumbnailOverlayRenderer": {
+                                "background": {
+                                  "verticalGradient": {
+                                    "gradientLayerColors": [
+                                      "x-8",
+                                      "x-9",
+                                      "x-9"
+                                    ]
+                                  }
+                                },
+                                "content": {
+                                  "musicPlayButtonRenderer": {
+                                    "accessibilityPauseData": {
+                                      "accessibilityData": {
+                                        "label": "Text 19"
+                                      }
+                                    },
+                                    "accessibilityPlayData": {
+                                      "accessibilityData": {
+                                        "label": "Text 18"
+                                      }
+                                    },
+                                    "activeBackgroundColor": 4278190080,
+                                    "activeScaleFactor": 1.2,
+                                    "backgroundColor": 2566914048,
+                                    "buttonSize": "x-10",
+                                    "iconColor": 4294967295,
+                                    "iconLoadingColor": 1308622847,
+                                    "loadingIndicatorColor": 14745645,
+                                    "pauseIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playNavigationEndpoint": {
+                                      "watchEndpoint": {
+                                        "playlistId": "OLAK5uy_uAuqwuCKsIYOkEmUAoMeeSOqaK0myaUoy",
+                                        "videoId": "2m6CUuIka8g",
+                                        "watchEndpointMusicSupportedConfigs": {
+                                          "watchEndpointMusicConfig": {
+                                            "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "playingIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "rippleTarget": "x-11"
+                                  }
+                                },
+                                "contentPosition": "x-12",
+                                "displayStyle": "x-13"
+                              }
+                            },
+                            "thumbnailRenderer": {
+                              "musicThumbnailRenderer": {
+                                "thumbnail": {
+                                  "thumbnails": [
+                                    {
+                                      "height": 226,
+                                      "url": "https://lh3.googleusercontent.com/fake=w226-h226",
+                                      "width": 226
+                                    },
+                                    {
+                                      "height": 544,
+                                      "url": "https://lh3.googleusercontent.com/fake=w544-h544",
+                                      "width": 544
+                                    }
+                                  ]
+                                },
+                                "thumbnailCrop": "x-1",
+                                "thumbnailScale": "x-2"
+                              }
+                            },
+                            "title": {
+                              "runs": [
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                        }
+                                      },
+                                      "browseId": "MPREb_SK8ASYwMA2W"
+                                    }
+                                  },
+                                  "text": "Text 2"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "musicTwoRowItemRenderer": {
+                            "aspectRatio": "x-3",
+                            "menu": {
+                              "menuRenderer": {
+                                "accessibility": {
+                                  "accessibilityData": {
+                                    "label": "Text 17"
+                                  }
+                                },
+                                "items": [
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-1",
+                                          "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 4"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-2",
+                                          "playlistId": "RDc2qYMaKug4i4YgWE4sGMuuOgiGcUUcOUEa2EKmueKa4Uu"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 5"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 7"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-4",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 6"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 9"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-5",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 8"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "status": "LIKE",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                          }
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 10"
+                                          }
+                                        ]
+                                      },
+                                      "isToggled": true,
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "actions": [
+                                            {
+                                              "hideEnclosingAction": {
+                                                "hack": true
+                                              }
+                                            }
+                                          ],
+                                          "status": "INDIFFERENT",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                          }
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 11"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemDownloadRenderer": {
+                                      "serviceEndpoint": {
+                                        "offlinePlaylistEndpoint": {
+                                          "action": "UNKNOWN_ENUM",
+                                          "offlineability": {
+                                            "offlineabilityRenderer": {
+                                              "offlineable": true
+                                            }
+                                          },
+                                          "onAddCommand": {
+                                            "getDownloadActionCommand": {
+                                              "params": "fake-token-3",
+                                              "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                            }
+                                          },
+                                          "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "addToPlaylistEndpoint": {
+                                          "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 12"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "browseEndpoint": {
+                                          "browseEndpointContextSupportedConfigs": {
+                                            "browseEndpointContextMusicConfig": {
+                                              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                            }
+                                          },
+                                          "browseId": "UCI0e4wqcwEaIiCSiiyue0UO"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 13"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "shareEntityEndpoint": {
+                                          "serializedShareEntity": "x-14",
+                                          "sharePanelType": "x-7"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 14"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-6"
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 15"
+                                          }
+                                        ]
+                                      },
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-7"
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 16"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseEndpointContextSupportedConfigs": {
+                                  "browseEndpointContextMusicConfig": {
+                                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                  }
+                                },
+                                "browseId": "MPREb_8sUuO6YsiKU"
+                              }
+                            },
+                            "subtitle": {
+                              "runs": [
+                                {
+                                  "text": "Album"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                        }
+                                      },
+                                      "browseId": "UCI0e4wqcwEaIiCSiiyue0UO"
+                                    }
+                                  },
+                                  "text": "Text 21"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "text": "2025"
+                                }
+                              ]
+                            },
+                            "subtitleBadges": [
+                              {
+                                "musicInlineBadgeRenderer": {
+                                  "accessibilityData": {
+                                    "accessibilityData": {
+                                      "label": "Explicit"
+                                    }
+                                  },
+                                  "icon": {
+                                    "iconType": "UNKNOWN_ENUM"
+                                  }
+                                }
+                              }
+                            ],
+                            "thumbnailOverlay": {
+                              "musicItemThumbnailOverlayRenderer": {
+                                "background": {
+                                  "verticalGradient": {
+                                    "gradientLayerColors": [
+                                      "x-8",
+                                      "x-9",
+                                      "x-9"
+                                    ]
+                                  }
+                                },
+                                "content": {
+                                  "musicPlayButtonRenderer": {
+                                    "accessibilityPauseData": {
+                                      "accessibilityData": {
+                                        "label": "Text 23"
+                                      }
+                                    },
+                                    "accessibilityPlayData": {
+                                      "accessibilityData": {
+                                        "label": "Text 22"
+                                      }
+                                    },
+                                    "activeBackgroundColor": 4278190080,
+                                    "activeScaleFactor": 1.2,
+                                    "backgroundColor": 2566914048,
+                                    "buttonSize": "x-10",
+                                    "iconColor": 4294967295,
+                                    "iconLoadingColor": 1308622847,
+                                    "loadingIndicatorColor": 14745645,
+                                    "pauseIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playNavigationEndpoint": {
+                                      "watchEndpoint": {
+                                        "playlistId": "OLAK5uy_GESimCY2eS80EYYY4YoEQECe2W8sGCUoE",
+                                        "videoId": "aKwias6yomg",
+                                        "watchEndpointMusicSupportedConfigs": {
+                                          "watchEndpointMusicConfig": {
+                                            "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "playingIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "rippleTarget": "x-11"
+                                  }
+                                },
+                                "contentPosition": "x-12",
+                                "displayStyle": "x-13"
+                              }
+                            },
+                            "thumbnailRenderer": {
+                              "musicThumbnailRenderer": {
+                                "thumbnail": {
+                                  "thumbnails": [
+                                    {
+                                      "height": 226,
+                                      "url": "https://lh3.googleusercontent.com/fake=w226-h226",
+                                      "width": 226
+                                    },
+                                    {
+                                      "height": 544,
+                                      "url": "https://lh3.googleusercontent.com/fake=w544-h544",
+                                      "width": 544
+                                    }
+                                  ]
+                                },
+                                "thumbnailCrop": "x-1",
+                                "thumbnailScale": "x-2"
+                              }
+                            },
+                            "title": {
+                              "runs": [
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                        }
+                                      },
+                                      "browseId": "MPREb_8sUuO6YsiKU"
+                                    }
+                                  },
+                                  "text": "Text 20"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "musicTwoRowItemRenderer": {
+                            "aspectRatio": "x-3",
+                            "menu": {
+                              "menuRenderer": {
+                                "accessibility": {
+                                  "accessibilityData": {
+                                    "label": "Text 17"
+                                  }
+                                },
+                                "items": [
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-1",
+                                          "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 4"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-2",
+                                          "playlistId": "RDEa06kqmQswm8MaMioi6eK0uOUimqKmaoIu6aKmIEIyISI"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 5"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 7"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-4",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 6"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 9"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-5",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 8"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "status": "LIKE",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                          }
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 10"
+                                          }
+                                        ]
+                                      },
+                                      "isToggled": true,
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "actions": [
+                                            {
+                                              "hideEnclosingAction": {
+                                                "hack": true
+                                              }
+                                            }
+                                          ],
+                                          "status": "INDIFFERENT",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                          }
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 11"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemDownloadRenderer": {
+                                      "serviceEndpoint": {
+                                        "offlinePlaylistEndpoint": {
+                                          "action": "UNKNOWN_ENUM",
+                                          "offlineability": {
+                                            "offlineabilityRenderer": {
+                                              "offlineable": true
+                                            }
+                                          },
+                                          "onAddCommand": {
+                                            "getDownloadActionCommand": {
+                                              "params": "fake-token-3",
+                                              "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                            }
+                                          },
+                                          "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "addToPlaylistEndpoint": {
+                                          "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 12"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "browseEndpoint": {
+                                          "browseEndpointContextSupportedConfigs": {
+                                            "browseEndpointContextMusicConfig": {
+                                              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                            }
+                                          },
+                                          "browseId": "UCqgQcisAI8KQC0AGC20u64Y"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 13"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "shareEntityEndpoint": {
+                                          "serializedShareEntity": "x-15",
+                                          "sharePanelType": "x-7"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 14"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-8"
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 15"
+                                          }
+                                        ]
+                                      },
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-9"
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 16"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseEndpointContextSupportedConfigs": {
+                                  "browseEndpointContextMusicConfig": {
+                                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                  }
+                                },
+                                "browseId": "MPREb_kuKYaCUQI6w"
+                              }
+                            },
+                            "subtitle": {
+                              "runs": [
+                                {
+                                  "text": "Album"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                        }
+                                      },
+                                      "browseId": "UCqgQcisAI8KQC0AGC20u64Y"
+                                    }
+                                  },
+                                  "text": "Text 25"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "text": "2025"
+                                }
+                              ]
+                            },
+                            "thumbnailOverlay": {
+                              "musicItemThumbnailOverlayRenderer": {
+                                "background": {
+                                  "verticalGradient": {
+                                    "gradientLayerColors": [
+                                      "x-8",
+                                      "x-9",
+                                      "x-9"
+                                    ]
+                                  }
+                                },
+                                "content": {
+                                  "musicPlayButtonRenderer": {
+                                    "accessibilityPauseData": {
+                                      "accessibilityData": {
+                                        "label": "Text 27"
+                                      }
+                                    },
+                                    "accessibilityPlayData": {
+                                      "accessibilityData": {
+                                        "label": "Text 26"
+                                      }
+                                    },
+                                    "activeBackgroundColor": 4278190080,
+                                    "activeScaleFactor": 1.2,
+                                    "backgroundColor": 2566914048,
+                                    "buttonSize": "x-10",
+                                    "iconColor": 4294967295,
+                                    "iconLoadingColor": 1308622847,
+                                    "loadingIndicatorColor": 14745645,
+                                    "pauseIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playNavigationEndpoint": {
+                                      "watchEndpoint": {
+                                        "playlistId": "OLAK5uy_08yAOEiiWOWQUsIQWtoqsaUUUyww4M44e",
+                                        "videoId": "CsiCW8CeM4S",
+                                        "watchEndpointMusicSupportedConfigs": {
+                                          "watchEndpointMusicConfig": {
+                                            "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "playingIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "rippleTarget": "x-11"
+                                  }
+                                },
+                                "contentPosition": "x-12",
+                                "displayStyle": "x-13"
+                              }
+                            },
+                            "thumbnailRenderer": {
+                              "musicThumbnailRenderer": {
+                                "thumbnail": {
+                                  "thumbnails": [
+                                    {
+                                      "height": 226,
+                                      "url": "https://lh3.googleusercontent.com/fake=w226-h226",
+                                      "width": 226
+                                    },
+                                    {
+                                      "height": 544,
+                                      "url": "https://lh3.googleusercontent.com/fake=w544-h544",
+                                      "width": 544
+                                    }
+                                  ]
+                                },
+                                "thumbnailCrop": "x-1",
+                                "thumbnailScale": "x-2"
+                              }
+                            },
+                            "title": {
+                              "runs": [
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                        }
+                                      },
+                                      "browseId": "MPREb_kuKYaCUQI6w"
+                                    }
+                                  },
+                                  "text": "Text 24"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "musicTwoRowItemRenderer": {
+                            "aspectRatio": "x-3",
+                            "menu": {
+                              "menuRenderer": {
+                                "accessibility": {
+                                  "accessibilityData": {
+                                    "label": "Text 17"
+                                  }
+                                },
+                                "items": [
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-1",
+                                          "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 4"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "watchPlaylistEndpoint": {
+                                          "params": "fake-token-2",
+                                          "playlistId": "RDaaoGASmiSumocAk8iyS48Uio4w444i0GA4Os6i4aKGG2q"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 5"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 7"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-4",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 6"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "serviceEndpoint": {
+                                        "queueAddEndpoint": {
+                                          "commands": [
+                                            {
+                                              "addToToastAction": {
+                                                "item": {
+                                                  "notificationTextRenderer": {
+                                                    "successResponseText": {
+                                                      "runs": [
+                                                        {
+                                                          "text": "Text 9"
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          ],
+                                          "queueInsertPosition": "x-5",
+                                          "queueTarget": {
+                                            "onEmptyQueue": {
+                                              "watchEndpoint": {
+                                                "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                              }
+                                            },
+                                            "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                          }
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 8"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "status": "LIKE",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                          }
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 10"
+                                          }
+                                        ]
+                                      },
+                                      "isToggled": true,
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "likeEndpoint": {
+                                          "actions": [
+                                            {
+                                              "hideEnclosingAction": {
+                                                "hack": true
+                                              }
+                                            }
+                                          ],
+                                          "status": "INDIFFERENT",
+                                          "target": {
+                                            "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                          }
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 11"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuServiceItemDownloadRenderer": {
+                                      "serviceEndpoint": {
+                                        "offlinePlaylistEndpoint": {
+                                          "action": "UNKNOWN_ENUM",
+                                          "offlineability": {
+                                            "offlineabilityRenderer": {
+                                              "offlineable": true
+                                            }
+                                          },
+                                          "onAddCommand": {
+                                            "getDownloadActionCommand": {
+                                              "params": "fake-token-3",
+                                              "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                            }
+                                          },
+                                          "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "addToPlaylistEndpoint": {
+                                          "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 12"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "browseEndpoint": {
+                                          "browseEndpointContextSupportedConfigs": {
+                                            "browseEndpointContextMusicConfig": {
+                                              "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                            }
+                                          },
+                                          "browseId": "UCSyYsUkIKaiqUSoQKOcu24c"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 13"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "menuNavigationItemRenderer": {
+                                      "icon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "navigationEndpoint": {
+                                        "shareEntityEndpoint": {
+                                          "serializedShareEntity": "x-16",
+                                          "sharePanelType": "x-7"
+                                        }
+                                      },
+                                      "text": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 14"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "toggleMenuServiceItemRenderer": {
+                                      "defaultIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "defaultServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-10"
+                                        }
+                                      },
+                                      "defaultText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 15"
+                                          }
+                                        ]
+                                      },
+                                      "toggledIcon": {
+                                        "iconType": "UNKNOWN_ENUM"
+                                      },
+                                      "toggledServiceEndpoint": {
+                                        "feedbackEndpoint": {
+                                          "feedbackToken": "fake-token-11"
+                                        }
+                                      },
+                                      "toggledText": {
+                                        "runs": [
+                                          {
+                                            "text": "Text 16"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "navigationEndpoint": {
+                              "browseEndpoint": {
+                                "browseEndpointContextSupportedConfigs": {
+                                  "browseEndpointContextMusicConfig": {
+                                    "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                  }
+                                },
+                                "browseId": "MPREb_M8MYu8mYkOk"
+                              }
+                            },
+                            "subtitle": {
+                              "runs": [
+                                {
+                                  "text": "Album"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                                        }
+                                      },
+                                      "browseId": "UCSyYsUkIKaiqUSoQKOcu24c"
+                                    }
+                                  },
+                                  "text": "Text 29"
+                                },
+                                {
+                                  "text": " • "
+                                },
+                                {
+                                  "text": "2020"
+                                }
+                              ]
+                            },
+                            "subtitleBadges": [
+                              {
+                                "musicInlineBadgeRenderer": {
+                                  "accessibilityData": {
+                                    "accessibilityData": {
+                                      "label": "Explicit"
+                                    }
+                                  },
+                                  "icon": {
+                                    "iconType": "UNKNOWN_ENUM"
+                                  }
+                                }
+                              }
+                            ],
+                            "thumbnailOverlay": {
+                              "musicItemThumbnailOverlayRenderer": {
+                                "background": {
+                                  "verticalGradient": {
+                                    "gradientLayerColors": [
+                                      "x-8",
+                                      "x-9",
+                                      "x-9"
+                                    ]
+                                  }
+                                },
+                                "content": {
+                                  "musicPlayButtonRenderer": {
+                                    "accessibilityPauseData": {
+                                      "accessibilityData": {
+                                        "label": "Text 31"
+                                      }
+                                    },
+                                    "accessibilityPlayData": {
+                                      "accessibilityData": {
+                                        "label": "Text 30"
+                                      }
+                                    },
+                                    "activeBackgroundColor": 4278190080,
+                                    "activeScaleFactor": 1.2,
+                                    "backgroundColor": 2566914048,
+                                    "buttonSize": "x-10",
+                                    "iconColor": 4294967295,
+                                    "iconLoadingColor": 1308622847,
+                                    "loadingIndicatorColor": 14745645,
+                                    "pauseIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "playNavigationEndpoint": {
+                                      "watchEndpoint": {
+                                        "playlistId": "OLAK5uy_cY0mO2OgwCOmKiS4WkKty4KCimUG42GAW",
+                                        "videoId": "oAmMyus6GKQ",
+                                        "watchEndpointMusicSupportedConfigs": {
+                                          "watchEndpointMusicConfig": {
+                                            "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "playingIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "rippleTarget": "x-11"
+                                  }
+                                },
+                                "contentPosition": "x-12",
+                                "displayStyle": "x-13"
+                              }
+                            },
+                            "thumbnailRenderer": {
+                              "musicThumbnailRenderer": {
+                                "thumbnail": {
+                                  "thumbnails": [
+                                    {
+                                      "height": 226,
+                                      "url": "https://lh3.googleusercontent.com/fake=w226-h226",
+                                      "width": 226
+                                    },
+                                    {
+                                      "height": 544,
+                                      "url": "https://lh3.googleusercontent.com/fake=w544-h544",
+                                      "width": 544
+                                    }
+                                  ]
+                                },
+                                "thumbnailCrop": "x-1",
+                                "thumbnailScale": "x-2"
+                              }
+                            },
+                            "title": {
+                              "runs": [
+                                {
+                                  "navigationEndpoint": {
+                                    "browseEndpoint": {
+                                      "browseEndpointContextSupportedConfigs": {
+                                        "browseEndpointContextMusicConfig": {
+                                          "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                                        }
+                                      },
+                                      "browseId": "MPREb_M8MYu8mYkOk"
+                                    }
+                                  },
+                                  "text": "Text 28"
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "header": {
+                  "musicSideAlignedItemRenderer": {
+                    "endItems": [
+                      {
+                        "musicSortFilterButtonRenderer": {
+                          "accessibility": {
+                            "accessibilityData": {
+                              "label": "Text 38"
+                            }
+                          },
+                          "icon": {
+                            "iconType": "UNKNOWN_ENUM"
+                          },
+                          "menu": {
+                            "musicMultiSelectMenuRenderer": {
+                              "formEntityKey": "x-23",
+                              "options": [
+                                {
+                                  "musicMultiSelectMenuItemRenderer": {
+                                    "accessibility": {
+                                      "accessibilityData": {
+                                        "label": "Text 34"
+                                      }
+                                    },
+                                    "formItemEntityKey": "x-20",
+                                    "selectedCommand": {
+                                      "commandExecutorCommand": {
+                                        "commands": [
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-21",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-22",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-20",
+                                              "newCheckedState": true
+                                            }
+                                          },
+                                          {
+                                            "browseSectionListReloadEndpoint": {
+                                              "continuation": {
+                                                "reloadContinuationData": {
+                                                  "continuation": "fake-token-12",
+                                                  "showSpinnerOverlay": true
+                                                }
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "selectedIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "title": {
+                                      "runs": [
+                                        {
+                                          "text": "Text 34"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "musicMultiSelectMenuItemRenderer": {
+                                    "accessibility": {
+                                      "accessibilityData": {
+                                        "label": "Text 36"
+                                      }
+                                    },
+                                    "formItemEntityKey": "x-22",
+                                    "selectedCommand": {
+                                      "commandExecutorCommand": {
+                                        "commands": [
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-20",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-22",
+                                              "newCheckedState": true
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-21",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "browseSectionListReloadEndpoint": {
+                                              "continuation": {
+                                                "reloadContinuationData": {
+                                                  "continuation": "fake-token-13",
+                                                  "showSpinnerOverlay": true
+                                                }
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "selectedIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "title": {
+                                      "runs": [
+                                        {
+                                          "text": "Text 36"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "musicMultiSelectMenuItemRenderer": {
+                                    "accessibility": {
+                                      "accessibilityData": {
+                                        "label": "Text 37"
+                                      }
+                                    },
+                                    "formItemEntityKey": "x-21",
+                                    "selectedCommand": {
+                                      "commandExecutorCommand": {
+                                        "commands": [
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-20",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-21",
+                                              "newCheckedState": true
+                                            }
+                                          },
+                                          {
+                                            "musicCheckboxFormItemMutatedCommand": {
+                                              "formItemEntityKey": "x-22",
+                                              "newCheckedState": false
+                                            }
+                                          },
+                                          {
+                                            "browseSectionListReloadEndpoint": {
+                                              "continuation": {
+                                                "reloadContinuationData": {
+                                                  "continuation": "fake-token-14",
+                                                  "showSpinnerOverlay": true
+                                                }
+                                              }
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "selectedIcon": {
+                                      "iconType": "UNKNOWN_ENUM"
+                                    },
+                                    "title": {
+                                      "runs": [
+                                        {
+                                          "text": "Text 37"
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              ],
+                              "title": {
+                                "musicMenuTitleRenderer": {
+                                  "primaryText": {
+                                    "runs": [
+                                      {
+                                        "text": "Text 35"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "title": {
+                            "runs": [
+                              {
+                                "text": "Text 34"
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ],
+                    "startItems": [
+                      {
+                        "chipCloudRenderer": {
+                          "chips": [
+                            {
+                              "chipCloudChipRenderer": {
+                                "accessibilityData": {
+                                  "accessibilityData": {
+                                    "label": "Text 32"
+                                  }
+                                },
+                                "icon": {
+                                  "iconType": "UNKNOWN_ENUM"
+                                },
+                                "isSelected": true,
+                                "navigationEndpoint": {
+                                  "commandExecutorCommand": {
+                                    "commands": [
+                                      {
+                                        "browseEndpoint": {
+                                          "browseId": "FEmusic_library_landing"
+                                        }
+                                      },
+                                      {
+                                        "musicLibraryPersistLaunchNavigationCommand": {
+                                          "command": {
+                                            "browseEndpoint": {
+                                              "browseId": "FEmusic_library_landing"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "onDeselectedCommand": {
+                                  "commandExecutorCommand": {
+                                    "commands": [
+                                      {
+                                        "browseEndpoint": {
+                                          "browseId": "FEmusic_library_landing"
+                                        }
+                                      },
+                                      {
+                                        "musicLibraryPersistLaunchNavigationCommand": {
+                                          "command": {
+                                            "browseEndpoint": {
+                                              "browseId": "FEmusic_library_landing"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "uniqueId": "x-18"
+                              }
+                            },
+                            {
+                              "chipCloudChipRenderer": {
+                                "accessibilityData": {
+                                  "accessibilityData": {
+                                    "label": "Text 33"
+                                  }
+                                },
+                                "isSelected": true,
+                                "navigationEndpoint": {
+                                  "commandExecutorCommand": {
+                                    "commands": [
+                                      {
+                                        "browseEndpoint": {
+                                          "browseId": "FEmusic_liked_albums"
+                                        }
+                                      },
+                                      {
+                                        "musicLibraryPersistLaunchNavigationCommand": {
+                                          "command": {
+                                            "browseEndpoint": {
+                                              "browseId": "FEmusic_liked_albums"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "onDeselectedCommand": {
+                                  "commandExecutorCommand": {
+                                    "commands": [
+                                      {
+                                        "browseEndpoint": {
+                                          "browseId": "FEmusic_library_landing"
+                                        }
+                                      },
+                                      {
+                                        "musicLibraryPersistLaunchNavigationCommand": {
+                                          "command": {
+                                            "browseEndpoint": {
+                                              "browseId": "FEmusic_library_landing"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                "text": {
+                                  "runs": [
+                                    {
+                                      "text": "Albums"
+                                    }
+                                  ]
+                                },
+                                "uniqueId": "x-19"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "endpoint": {
+              "commandExecutorCommand": {
+                "commands": [
+                  {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                      "command": {
+                        "browseEndpoint": {
+                          "browseId": "FEmusic_library_landing"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "browseEndpoint": {
+                      "browseEndpointContextSupportedConfigs": {
+                        "browseEndpointContextMusicConfig": {
+                          "pageType": "MUSIC_PAGE_TYPE_LIBRARY_CONTENT_LANDING_PAGE"
+                        }
+                      },
+                      "browseId": "FEmusic_library_landing"
+                    }
+                  }
+                ]
+              }
+            },
+            "selected": true,
+            "tabIdentifier": "x-24",
+            "title": "Text 1"
+          }
+        },
+        {
+          "tabRenderer": {
+            "content": {
+              "sectionListRenderer": {
+                "continuations": [
+                  {
+                    "reloadContinuationData": {
+                      "continuation": "fake-token-15"
+                    }
+                  }
+                ]
+              }
+            },
+            "endpoint": {
+              "commandExecutorCommand": {
+                "commands": [
+                  {
+                    "musicLibraryPersistLaunchNavigationCommand": {
+                      "command": {
+                        "browseEndpoint": {
+                          "browseId": "mC0au6IuWwieu0m"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "browseEndpoint": {
+                      "browseEndpointContextSupportedConfigs": {
+                        "browseEndpointContextMusicConfig": {
+                          "pageType": "MUSIC_PAGE_TYPE_DOWNLOADS_CONTENT_LANDING_PAGE"
+                        }
+                      },
+                      "browseId": "mC0au6IuWwieu0m"
+                    }
+                  }
+                ]
+              }
+            },
+            "selected": false,
+            "tabIdentifier": "x-25",
+            "title": "Text 39"
+          }
+        }
+      ]
+    }
+  }
+}

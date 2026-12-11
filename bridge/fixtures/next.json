@@ -1,0 +1,21 @@
+{
+  "tracks": [
+    {
+      "video_id": "aaaaaaaaaaa",
+      "title": "Seed Track",
+      "artists": [{ "name": "Artist A", "id": "UCaaaaaaaaaaaaaaaaaaaaaa" }],
+      "album": { "name": "Album", "id": "MPREb_fakealbum" },
+      "duration_s": 185,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "bbbbbbbbbbb",
+      "title": "Radio Pick",
+      "artists": [{ "name": "Artist B", "id": null }],
+      "album": null,
+      "duration_s": null,
+      "thumbnail": null
+    }
+  ],
+  "playlist_id": "RDAMVMaaaaaaaaaaa"
+}

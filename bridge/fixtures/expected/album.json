@@ -1,0 +1,320 @@
+{
+  "id": "MPREb_fixture",
+  "title": "Text 119",
+  "artists": [
+    {
+      "name": "Text 97",
+      "id": "UC2m6CUuIka8goAsCSWyIemu"
+    }
+  ],
+  "year": "2001",
+  "album_type": "Album",
+  "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544",
+  "track_count": "14 songs",
+  "duration_text": "1 hour, 1 minute",
+  "playlist_id": "OLAK5uy_cqc2qASQUOSiYac866SmGswMGaMmaaASs",
+  "tracks": [
+    {
+      "video_id": "SK8ASYwMA2W",
+      "title": "Text 3",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 321,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "I0e4wqcwEaI",
+      "title": "Text 21",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 213,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "kuKYaCUQI6w",
+      "title": "Text 25",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 302,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "CsiCW8CeM4S",
+      "title": "Text 29",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 227,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "aaoGASmiSum",
+      "title": "Text 33",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 212,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "EmAyCu0G6UI",
+      "title": "Text 37",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 105,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "kYkISUUCgMe",
+      "title": "Text 41",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 238,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "CGQawcimaOu",
+      "title": "Text 45",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 202,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "aEEy0Wgeeka",
+      "title": "Text 49",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 233,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "EUYekmyYqQ6",
+      "title": "Text 53",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 228,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "gCEyGGE22iQ",
+      "title": "Text 57",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 346,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "gOE8KISKskm",
+      "title": "Text 61",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 207,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "asegqYS0KUC",
+      "title": "Text 64",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 241,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "video_id": "q66OK02iqou",
+      "title": "Text 68",
+      "artists": [],
+      "album": {
+        "name": "Text 119",
+        "id": "MPREb_fixture"
+      },
+      "duration_s": 601,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    }
+  ],
+  "shelves": [
+    {
+      "title": "Text 70",
+      "items": [
+        {
+          "kind": "album",
+          "id": "MPREb_YM0KwQCWUMq",
+          "title": "Text 71",
+          "artists": [
+            {
+              "name": "Text 72",
+              "id": "UCmgkqW62Y2YoyuUaKwoQYWY"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_I8iqc0qsesC",
+          "title": "Text 80",
+          "artists": [
+            {
+              "name": "Text 81",
+              "id": "UCKAWKOQC0YaimG0YEmgKOsC"
+            }
+          ],
+          "year": null,
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_yQq08gUmy0C",
+          "title": "Text 84",
+          "artists": [
+            {
+              "name": "Text 85",
+              "id": "UCsagQ2a2sskwKEcEuGOCKes"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_KQOwy0qsMIS",
+          "title": "Text 88",
+          "artists": [
+            {
+              "name": "Text 89",
+              "id": "UCYk8SUmYoqsicoeQaWAqcgC"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_wkMmAOyqGce",
+          "title": "Text 92",
+          "artists": [
+            {
+              "name": "Text 93",
+              "id": "UCAAkGMeEyS2cSi6WuukaIEa"
+            }
+          ],
+          "year": null,
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_c0aGwUCssu4",
+          "title": "Text 96",
+          "artists": [
+            {
+              "name": "Text 97",
+              "id": "UC2m6CUuIka8goAsCSWyIemu"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_8YaYEGYW2Ks",
+          "title": "Text 100",
+          "artists": [
+            {
+              "name": "Text 101",
+              "id": "UCUKGMQ8O86yCeWqscuWSUYs"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_okiKMYESOqS",
+          "title": "Text 104",
+          "artists": [
+            {
+              "name": "Text 105",
+              "id": "UCuQuuMuyWmauwMamQGseoGu"
+            }
+          ],
+          "year": null,
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_Q2oaya82yYC",
+          "title": "Text 108",
+          "artists": [
+            {
+              "name": "Text 109",
+              "id": "UCWsuoQgCAAg0QymOM6oEoUk"
+            }
+          ],
+          "year": null,
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        },
+        {
+          "kind": "album",
+          "id": "MPREb_2MmUaQ0SYs0",
+          "title": "Text 112",
+          "artists": [
+            {
+              "name": "Text 113",
+              "id": "UC8A2ywOuwCWEYksM8UcAWcE"
+            }
+          ],
+          "year": null,
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    }
+  ]
+}

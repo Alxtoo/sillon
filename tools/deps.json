@@ -1,0 +1,18 @@
+{
+  "node": {
+    "url": "https://nodejs.org/dist/v24.4.0/win-x64/node.exe",
+    "sha256": "0b0be4b64648e4f01803b9582aafce9d0f648b1115083abbdd55351cae38bde1",
+    "dest": "vendor/node/node.exe"
+  },
+  "yt-dlp": {
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.08.19/yt-dlp.exe",
+    "sha256": "66674953fe251b89f4d08c5f0e35e0728679bd67ab3d7d05c0562af101dd3e7a",
+    "dest": "vendor/yt-dlp/yt-dlp.exe"
+  },
+  "libmpv": {
+    "url": "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261009/mpv-dev-x86_64-20261009-git-36abaa32d0.7z",
+    "sha256": "8a15fc07996a33235778256157151c42cbaceee976f0a98860f55047856935b2",
+    "extract": "libmpv-2.dll",
+    "dest": "vendor/mpv/libmpv-2.dll"
+  }
+}

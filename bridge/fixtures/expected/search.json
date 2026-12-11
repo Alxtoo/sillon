@@ -1,0 +1,526 @@
+{
+  "query": "daft punk",
+  "corrected_query": null,
+  "shelves": [
+    {
+      "title": "Text 3",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCSK8ASYwMA2WQuG6G8OqGgK",
+          "name": "Text 3",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        },
+        {
+          "kind": "song",
+          "video_id": "cqc2qASQUOS",
+          "title": "Text 7",
+          "artists": [],
+          "album": null,
+          "duration_s": 633,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        },
+        {
+          "kind": "song",
+          "video_id": "8sUuO6YsiKU",
+          "title": "Text 29",
+          "artists": [],
+          "album": null,
+          "duration_s": 240,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        },
+        {
+          "kind": "song",
+          "video_id": "aKwias6yomg",
+          "title": "Text 34",
+          "artists": [],
+          "album": null,
+          "duration_s": 499,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "Text 41",
+      "items": [
+        {
+          "kind": "song",
+          "video_id": "M8MYu8mYkOk",
+          "title": "Text 44",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            },
+            {
+              "name": "Text 45",
+              "id": "UCSyYsUkIKaiqUSoQKOcu24c"
+            }
+          ],
+          "album": {
+            "name": "Text 46",
+            "id": "MPREb_qgQcisAI8KQ"
+          },
+          "duration_s": 338,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        },
+        {
+          "kind": "song",
+          "video_id": "oAmMyus6GKQ",
+          "title": "Text 51",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            },
+            {
+              "name": "Text 52",
+              "id": "UCmC0au6IuWwieu0mM8cgAgc"
+            },
+            {
+              "name": "Text 53",
+              "id": "UC4Gg6uSgGMceEWaEuImMoKg"
+            }
+          ],
+          "album": {
+            "name": "Text 46",
+            "id": "MPREb_qgQcisAI8KQ"
+          },
+          "duration_s": 370,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        },
+        {
+          "kind": "song",
+          "video_id": "QKQs8OqMWmo",
+          "title": "Text 58",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "album": {
+            "name": "Text 59",
+            "id": "MPREb_ckMy8m2SiA6"
+          },
+          "duration_s": 135,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "song",
+          "video_id": "sA0aAmoaG60",
+          "title": "Text 65",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "song",
+          "video_id": "ScyaKoEAQem",
+          "title": "Text 70",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "song",
+          "video_id": "y80aQaG2uQa",
+          "title": "Text 74",
+          "artists": [
+            {
+              "name": "Text 75",
+              "id": "UC4u6ooWY4844ySQc84EYEKa"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "song",
+          "video_id": "eM6iS8gEkWy",
+          "title": "Text 80",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            },
+            {
+              "name": "Text 81",
+              "id": "UCgCEyGGE22iQUSA4ogOWAOG"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "album",
+          "id": "MPREb_qgQcisAI8KQ",
+          "title": "Text 46",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "year": "2013",
+          "album_type": "Album",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UC4u6ooWY4844ySQc84EYEKa",
+          "name": "Text 75",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "asegqYS0KUC",
+          "title": "Text 93",
+          "artists": [
+            {
+              "name": "Text 94",
+              "id": "UCkK88Mmsq0kKskAGoMAmgm0"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "album",
+          "id": "MPREb_MkAgOYq2YE6",
+          "title": "Text 98",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "year": "2005",
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "album",
+          "id": "MPREb_oSq0s0uU4AS",
+          "title": "Text 98",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "year": "2005",
+          "album_type": "Single",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "22s6mOQ20a4",
+          "title": "Text 101",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "PLWW6M2iMqsKw",
+          "title": "Text 3",
+          "author": "Text 105",
+          "item_count": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "PL622OqQGUcoW",
+          "title": "Text 3",
+          "author": "Text 110",
+          "item_count": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "CoCYG4sku0k",
+          "title": "Text 113",
+          "artists": [
+            {
+              "name": "Text 3",
+              "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+            }
+          ],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "PLo6Gii0mGw0COYccy26oaCK20ucSqkkGG",
+          "title": "Text 117",
+          "author": "Text 118",
+          "item_count": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "ygiciK6kGuy",
+          "title": "Text 121",
+          "artists": [],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "QQEawg2M204",
+          "title": "Text 137",
+          "artists": [],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCmC0au6IuWwieu0mM8cgAgc",
+          "name": "Text 141",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "video",
+          "video_id": "6gS0WI4e24Y",
+          "title": "Text 145",
+          "artists": [],
+          "album": null,
+          "duration_s": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCiyaGCCew66KIUq6wi2qq4o",
+          "name": "Text 149",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCokiKMYESOqSwaqQMGecwwo",
+          "name": "Text 151",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCuQuuMuyWmauwMamQGseoGu",
+          "name": "Text 154",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "artist",
+          "id": "UCwMymcsMCwECgAAOgsWCysq",
+          "name": "Text 157",
+          "subscribers": null,
+          "thumbnail": "https://lh3.googleusercontent.com/fake"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "RDQ2oaya82yYCMUuEqyO0MASEygYg4gKs00YKUsOGeC",
+          "title": "Text 162",
+          "author": null,
+          "item_count": "35 songs",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "RDqEGIqo6iCQg4AIqMCeciMgcKgocmgOSKOAqomOwKs",
+          "title": "Text 178",
+          "author": null,
+          "item_count": "100 songs",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    },
+    {
+      "title": "",
+      "items": [
+        {
+          "kind": "playlist",
+          "id": "RDKu88Y0KQsgS0SekE8E4SwS80Y0Ueema6o4KuE8Ke2",
+          "title": "Text 181",
+          "author": null,
+          "item_count": "113 songs",
+          "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+        }
+      ],
+      "more": null
+    }
+  ]
+}

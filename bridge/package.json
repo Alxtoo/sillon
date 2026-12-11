@@ -1,0 +1,23 @@
+{
+  "name": "ytm-bridge",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.4.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.mjs",
+    "fixtures:expected": "node test/gen-expected.mjs",
+    "smoke": "node --test test/bundle.smoke.mjs",
+    "pretest": "node -e \"if (process.version !== 'v24.4.0') { console.error('Node v24.4.0 required'); process.exit(1); }\""
+  },
+  "dependencies": {
+    "bgutils-js": "3.2.0",
+    "happy-dom": "20.14.5",
+    "youtubei.js": "18.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "tracks": [
+    {
+      "video_id": "2m6CUuIka8g",
+      "title": "Text 2",
+      "artists": [
+        {
+          "name": "Text 3",
+          "id": "UCSK8ASYwMA2WQuG6G8OqGgK"
+        },
+        {
+          "name": "Text 4",
+          "id": "UCcqc2qASQUOSiYac866SmGs"
+        },
+        {
+          "name": "Text 5",
+          "id": "UCuAuqwuCKsIYOkEmUAoMeeS"
+        }
+      ],
+      "album": {
+        "name": "Text 6",
+        "id": "MPREb_oKe2ii8aeC2"
+      },
+      "duration_s": 370,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    }
+  ],
+  "playlist_id": null
+}

@@ -1,0 +1,8 @@
+id = "track-logger"
+name = "Track logger"
+version = "1.0.0"
+api_version = 1
+description = "Writes track changes to a rotating local text log."
+node = "main.mjs"
+args = []
+capabilities = ["events.track"]

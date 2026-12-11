@@ -1,0 +1,74 @@
+name: Windows CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.99'
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.4.0'
+          cache: npm
+          cache-dependency-path: bridge/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-1.99-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: vendor/.downloads
+          key: ${{ runner.os }}-vendor-${{ hashFiles('tools/deps.json') }}
+      - name: Fetch verified dependencies
+        run: pwsh tools/fetch-deps.ps1
+      - name: Install bridge dependencies
+        working-directory: bridge
+        run: npm ci
+      - name: Test bridge
+        working-directory: bridge
+        run: npm test
+      - name: Build bridge
+        working-directory: bridge
+        run: npm run build
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test workspace
+        run: cargo test --workspace
+      - name: Build release binaries
+        run: cargo build --locked --release -p ytm-revamped -p ytm-revamped-gpui --bins --target x86_64-pc-windows-msvc
+      - name: Test PE import check
+        run: pwsh tools/test-pe-imports.ps1
+      - name: Package and self-test
+        run: pwsh tools/package.ps1 -SkipBuild -Zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytm-revamped-win-x64
+          path: dist/ytm-revamped-*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14

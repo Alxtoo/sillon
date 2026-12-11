@@ -1,0 +1,7 @@
+/target/
+/dist/
+/vendor/
+/bridge/node_modules/
+/bridge/dist/
+*.log
+.superpowers/

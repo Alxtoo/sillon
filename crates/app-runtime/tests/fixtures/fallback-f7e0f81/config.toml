@@ -1,0 +1,134 @@
+audio_device = "Synthetic device"
+volume = 4.0
+normalization = false
+listening_history = true
+shuffle_mode = "discovery"
+
+[mini_player]
+keep_on_top = false
+last_mini = false
+
+[mini_player.position]
+x = 37.5
+y = 250.0
+monitor = '\\.\DISPLAY117'
+
+[shortcuts]
+global_enabled = false
+global_actions = ["mute"]
+
+[shortcuts.bindings]
+back = "Alt+Left"
+dj = "Ctrl+4"
+filter = "Ctrl+F"
+forward = "Alt+Right"
+home = "Ctrl+1"
+library = "Ctrl+2"
+like = "Ctrl+D"
+mini = "Ctrl+Shift+M"
+mute = "Ctrl+Alt+Shift+F9"
+next = "Ctrl+Right"
+now_playing = "Ctrl+Shift+N"
+play_pause = "Space"
+previous = "Ctrl+Left"
+queue = "Ctrl+Q"
+repeat = "Ctrl+R"
+search = "Ctrl+L"
+seek_back = "Shift+Left"
+seek_forward = "Shift+Right"
+settings = "Ctrl+5"
+shuffle = "Ctrl+S"
+stats = "Ctrl+3"
+volume_down = "Ctrl+Down"
+volume_up = "Ctrl+Up"
+
+[audio_studio]
+enabled = true
+preamp = -1.5
+bands = [
+    1.0,
+    0.5,
+    0.0,
+    -0.5,
+    -1.0,
+    0.0,
+    1.5,
+    2.0,
+    0.0,
+    -2.0,
+]
+prevent_clipping = false
+selected_preset = "P117 preset"
+
+[[audio_studio.user_presets]]
+name = "P117 preset"
+preamp = -1.5
+bands = [
+    1.0,
+    0.5,
+    0.0,
+    -0.5,
+    -1.0,
+    0.0,
+    1.5,
+    2.0,
+    0.0,
+    -2.0,
+]
+
+[dj]
+discovery = 3
+second_half_discovery = 1
+spacing = 8
+skipped = "Exclude"
+prefer_liked = false
+preferred_tags = ["calm"]
+tag_pool = true
+pool_tags = ["evening"]
+
+[dj_prompts]
+enabled = true
+base_url = "http://127.0.0.1:9/v1"
+model = "synthetic-model"
+send_tag_names = true
+api_key = "sk-synthetic-p117"
+
+[dj_sources]
+4745c7e4df4be7b1b8b4c9b03a99e8a96bc9516fcca11fed1ff03f5915d2be2c = "smart-source"
+
+[[pinned]]
+id = "PLp117fixture"
+title = "Fallback playlist"
+thumbnail = "https://i.ytimg.com/vi/p117pin/default.jpg"
+
+[[pinned]]
+id = "PLp117second"
+title = "Second pin"
+
+[appearance]
+theme = "obsidian"
+accent = "#3a7bd5"
+accent_source = "artwork"
+density = "compact"
+radius = "round"
+text_scale = 110
+motion = "reduced"
+
+[integrations]
+media_controls = false
+tray = false
+close_to_tray = false
+
+[integrations.discord]
+enabled = false
+app_id = "11711711711711711"
+when_paused = "paused"
+
+[integrations.lastfm]
+enabled = false
+api_key = "0123456789abcdef0123456789abcdef"
+api_secret = "fedcba9876543210fedcba9876543210"
+
+[extensions.p117-fixture]
+enabled = true
+capabilities = ["events.track"]

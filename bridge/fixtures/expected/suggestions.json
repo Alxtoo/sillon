@@ -1,0 +1,95 @@
+{
+  "queries": [
+    "Text 1Text 2",
+    "Text 1Text 4",
+    "Text 1Text 6",
+    "Text 1Text 8",
+    "Text 1Text 10",
+    "Text 1Text 12"
+  ],
+  "items": [
+    {
+      "kind": "artist",
+      "id": "UCuAuqwuCKsIYOkEmUAoMeeS",
+      "name": "Text 14",
+      "subscribers": null,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+    },
+    {
+      "kind": "song",
+      "video_id": "oKe2ii8aeC2",
+      "title": "Text 25",
+      "artists": [
+        {
+          "name": "Text 14",
+          "id": "UCuAuqwuCKsIYOkEmUAoMeeS"
+        }
+      ],
+      "album": {
+        "name": "Text 27",
+        "id": "MPREb_2m6CUuIka8g"
+      },
+      "duration_s": null,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+    },
+    {
+      "kind": "song",
+      "video_id": "GESimCY2eS8",
+      "title": "Text 38",
+      "artists": [
+        {
+          "name": "Text 14",
+          "id": "UCuAuqwuCKsIYOkEmUAoMeeS"
+        },
+        {
+          "name": "Text 39",
+          "id": "UCc2qYMaKug4i4YgWE4sGMuu"
+        },
+        {
+          "name": "Text 40",
+          "id": "UCaKwias6yomg8aSA2AYm8kW"
+        }
+      ],
+      "album": {
+        "name": "Text 42",
+        "id": "MPREb_kuKYaCUQI6w"
+      },
+      "duration_s": null,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+    },
+    {
+      "kind": "song",
+      "video_id": "Ea06kqmQswm",
+      "title": "Text 45",
+      "artists": [
+        {
+          "name": "Text 14",
+          "id": "UCuAuqwuCKsIYOkEmUAoMeeS"
+        }
+      ],
+      "album": {
+        "name": "Text 47",
+        "id": "MPREb_CsiCW8CeM4S"
+      },
+      "duration_s": null,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+    },
+    {
+      "kind": "song",
+      "video_id": "cY0mO2OgwCO",
+      "title": "Text 50",
+      "artists": [
+        {
+          "name": "Text 14",
+          "id": "UCuAuqwuCKsIYOkEmUAoMeeS"
+        }
+      ],
+      "album": {
+        "name": "Text 52",
+        "id": "MPREb_aaoGASmiSum"
+      },
+      "duration_s": null,
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+    }
+  ]
+}

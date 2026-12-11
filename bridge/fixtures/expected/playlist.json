@@ -1,0 +1,850 @@
+{
+  "id": "PLfixture",
+  "title": "Text 167",
+  "author": null,
+  "description": "Text 168https://example.invalid/fakeText 169",
+  "track_count": "42 tracks",
+  "thumbnail": "https://lh3.googleusercontent.com/fake",
+  "editable": false,
+  "entries": [
+    {
+      "track": {
+        "video_id": "cqc2qASQUOS",
+        "title": "Text 10",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 12",
+            "id": "UC2m6CUuIka8goAsCSWyIemu"
+          },
+          {
+            "name": "Text 13",
+            "id": "UC8sUuO6YsiKUaU6sImsYukc"
+          }
+        ],
+        "album": {
+          "name": "Text 14",
+          "id": "MPREb_I0e4wqcwEaI"
+        },
+        "duration_s": 240,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "aKwias6yomg",
+        "title": "Text 32",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 321,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "CsiCW8CeM4S",
+        "title": "Text 36",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 37",
+            "id": "UCSyYsUkIKaiqUSoQKOcu24c"
+          },
+          {
+            "name": "Text 38",
+            "id": "UCcY0mO2OgwCOmKiS4WkKty4"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 370,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "4Gg6uSgGMce",
+        "title": "Text 42",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 430,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "kYkISUUCgMe",
+        "title": "Text 46",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 47",
+            "id": "UCsA0aAmoaG60AOsSAQCqEA4"
+          }
+        ],
+        "album": {
+          "name": "Text 48",
+          "id": "MPREb_yw6oUoqKa42"
+        },
+        "duration_s": 498,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "ScyaKoEAQem",
+        "title": "Text 51",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 47",
+            "id": "UCsA0aAmoaG60AOsSAQCqEA4"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 280,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "y80aQaG2uQa",
+        "title": "Text 54",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 227,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "Qq6i2qwcMw0",
+        "title": "Text 57",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 37",
+            "id": "UCSyYsUkIKaiqUSoQKOcu24c"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 354,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "soQI2wyg22M",
+        "title": "Text 60",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 61",
+          "id": "MPREb_gOE8KISKskm"
+        },
+        "duration_s": 233,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "U6YWUgeewik",
+        "title": "Text 64",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 276,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "4YWWeWUsAE8",
+        "title": "Text 67",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 12",
+            "id": "UC2m6CUuIka8goAsCSWyIemu"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 338,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "a4YGWqyMuOa",
+        "title": "Text 70",
+        "artists": [
+          {
+            "name": "Text 71",
+            "id": "UCmgkqW62Y2YoyuUaKwoQYWY"
+          }
+        ],
+        "album": {
+          "name": "Text 72",
+          "id": "MPREb_oSq0s0uU4AS"
+        },
+        "duration_s": 270,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "KAWKOQC0Yai",
+        "title": "Text 75",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 76",
+            "id": "UCWW6M2iMqsKwuKUC4EOCGC8"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 252,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "sagQ2a2sskw",
+        "title": "Text 79",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 61",
+          "id": "MPREb_gOE8KISKskm"
+        },
+        "duration_s": 346,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "KQOwy0qsMIS",
+        "title": "Text 82",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 545,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "ygiciK6kGuy",
+        "title": "Text 85",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 329,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "QQEawg2M204",
+        "title": "Text 88",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          },
+          {
+            "name": "Text 89",
+            "id": "UCc0aGwUCssu4CS4qguAUkYc"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 499,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "6gS0WI4e24Y",
+        "title": "Text 92",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 93",
+          "id": "MPREb_UKGMQ8O86yC"
+        },
+        "duration_s": 157,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "iyaGCCew66K",
+        "title": "Text 96",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 302,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "AwuwASk4SYC",
+        "title": "Text 99",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 39",
+          "id": "MPREb_aaoGASmiSum"
+        },
+        "duration_s": 323,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "YgumG4QImIo",
+        "title": "Text 102",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 336,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "8A2ywOuwCWE",
+        "title": "Text 105",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 285,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "kU8Qa06MiQe",
+        "title": "Text 109",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 110",
+          "id": "MPREb_w4MWAoKYqEy"
+        },
+        "duration_s": 229,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "IwMQSIsI4qC",
+        "title": "Text 113",
+        "artists": [
+          {
+            "name": "Text 71",
+            "id": "UCmgkqW62Y2YoyuUaKwoQYWY"
+          }
+        ],
+        "album": {
+          "name": "Text 72",
+          "id": "MPREb_YISa4QikOGs"
+        },
+        "duration_s": 231,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "2yMWQYswEGk",
+        "title": "Text 116",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 245,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "EciqGYgO0Qq",
+        "title": "Text 119",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 288,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "wimE4sCKi2g",
+        "title": "Text 122",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 174,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "SAkGC06US04",
+        "title": "Text 125",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 228,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "u88o0UeM4Sa",
+        "title": "Text 128",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 43",
+          "id": "MPREb_GssQgCQsWGm"
+        },
+        "duration_s": 449,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "Mq8iY0WAi4m",
+        "title": "Text 106",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 320,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "kU8Qa06MiQe",
+        "title": "Text 109",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 110",
+          "id": "MPREb_w4MWAoKYqEy"
+        },
+        "duration_s": 229,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "y8KwyQwWWqe",
+        "title": "Text 133",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 93",
+          "id": "MPREb_UKGMQ8O86yC"
+        },
+        "duration_s": 105,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "YeK6QckAOAU",
+        "title": "Text 136",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 213,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "46I6WSWKYgs",
+        "title": "Text 139",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 290,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "WoQ4yGYGwAI",
+        "title": "Text 142",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 241,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "yqiq84yicuo",
+        "title": "Text 145",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 264,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "UIkoGccwGwG",
+        "title": "Text 148",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 202,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "4kioMUMiGic",
+        "title": "Text 151",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 106",
+          "id": "MPREb_GoGaouiA4ka"
+        },
+        "duration_s": 288,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "OyAWqwwOkkC",
+        "title": "Text 154",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 155",
+          "id": "MPREb_msw8E6ywqca"
+        },
+        "duration_s": 96,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "kU8Qa06MiQe",
+        "title": "Text 109",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 110",
+          "id": "MPREb_w4MWAoKYqEy"
+        },
+        "duration_s": 229,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "WoQ4yGYGwAI",
+        "title": "Text 142",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 33",
+          "id": "MPREb_qgQcisAI8KQ"
+        },
+        "duration_s": 241,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    },
+    {
+      "track": {
+        "video_id": "OA4Mkmewao0",
+        "title": "Text 158",
+        "artists": [
+          {
+            "name": "Text 11",
+            "id": "UCoKe2ii8aeC2cCqAcUqc8qA"
+          }
+        ],
+        "album": {
+          "name": "Text 159",
+          "id": "MPREb_amGgSWOYkUQ"
+        },
+        "duration_s": 379,
+        "thumbnail": "https://lh3.googleusercontent.com/fake=w120-h120"
+      },
+      "set_video_id": null
+    }
+  ],
+  "cursor": null
+}

@@ -1,0 +1,14 @@
+{
+  "id": "4D7u5KF7SP8",
+  "format_id": "774",
+  "url": "https://rr5---sn-fixture.googlevideo.com/videoplayback?expire=1791234999&itag=774&source=youtube",
+  "ext": "webm",
+  "acodec": "opus",
+  "vcodec": "none",
+  "abr": 268.5,
+  "duration": 248.0,
+  "http_headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "items": [
+    {
+      "kind": "album",
+      "id": "MPREb_SK8ASYwMA2W",
+      "title": "Text 2",
+      "artists": [
+        {
+          "name": "Text 3",
+          "id": "UCcqc2qASQUOSiYac866SmGs"
+        }
+      ],
+      "year": "2018",
+      "album_type": "Album",
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "kind": "album",
+      "id": "MPREb_8sUuO6YsiKU",
+      "title": "Text 20",
+      "artists": [
+        {
+          "name": "Text 21",
+          "id": "UCI0e4wqcwEaIiCSiiyue0UO"
+        }
+      ],
+      "year": "2025",
+      "album_type": "Album",
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "kind": "album",
+      "id": "MPREb_kuKYaCUQI6w",
+      "title": "Text 24",
+      "artists": [
+        {
+          "name": "Text 25",
+          "id": "UCqgQcisAI8KQC0AGC20u64Y"
+        }
+      ],
+      "year": "2025",
+      "album_type": "Album",
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    },
+    {
+      "kind": "album",
+      "id": "MPREb_M8MYu8mYkOk",
+      "title": "Text 28",
+      "artists": [
+        {
+          "name": "Text 29",
+          "id": "UCSyYsUkIKaiqUSoQKOcu24c"
+        }
+      ],
+      "year": "2020",
+      "album_type": "Album",
+      "thumbnail": "https://lh3.googleusercontent.com/fake=w544-h544"
+    }
+  ],
+  "cursor": null
+}

@@ -1,0 +1,39 @@
+[package]
+name = "ytm-revamped"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "ytm_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ytm-revamped-sign-in"
+path = "src/bin/sign_in.rs"
+
+[[bin]]
+name = "ytm-revamped-cli"
+path = "src/bin/cli.rs"
+
+[dependencies]
+ytm-app-runtime.workspace = true
+ytm-core.workspace = true
+anyhow.workspace = true
+cookie.workspace = true
+serde_json.workspace = true
+tao.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+url.workspace = true
+wry.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+toml.workspace = true
+tempfile.workspace = true
+
+[build-dependencies]
+embed-resource = "3"

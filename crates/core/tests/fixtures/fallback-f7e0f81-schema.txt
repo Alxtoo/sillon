@@ -1,0 +1,113 @@
+[ytm.db]
+user_version 5
+index page_cache_used CREATE INDEX page_cache_used ON page_cache(used_at)
+index scrobble_queue_ts CREATE INDEX scrobble_queue_ts ON scrobble_queue(owner, timestamp, id)
+table cache_owner CREATE TABLE cache_owner (id INTEGER PRIMARY KEY CHECK (id = 1), owner TEXT NOT NULL)
+table page_cache CREATE TABLE page_cache (key TEXT PRIMARY KEY, body TEXT NOT NULL, fetched_at INTEGER NOT NULL, used_at INTEGER NOT NULL)
+table page_cache_gen CREATE TABLE page_cache_gen (key TEXT PRIMARY KEY, gen INTEGER NOT NULL)
+table queue_state CREATE TABLE queue_state (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        snapshot TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+    )
+table scrobble_queue CREATE TABLE scrobble_queue (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    video_id TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    track TEXT NOT NULL,
+    album TEXT,
+    duration_s INTEGER,
+    timestamp INTEGER NOT NULL,
+    UNIQUE(owner, video_id, timestamp)
+)
+[history.db]
+user_version 9
+index library_data_account CREATE INDEX library_data_account ON library_track_data(account)
+index library_heads_data CREATE INDEX library_heads_data ON library_track_heads(data_id)
+index library_membership_track CREATE INDEX library_membership_track ON library_membership(account, video_id)
+index library_staging_data CREATE INDEX library_staging_data ON library_staging(data_id)
+index playlist_folder_members CREATE INDEX playlist_folder_members ON playlist_folder_items(account,folder_id)
+index playlist_tag_names CREATE INDEX playlist_tag_names ON playlist_tags(account,tag_key)
+index plays_account_started CREATE INDEX plays_account_started ON plays(account, started_at)
+index plays_account_video CREATE INDEX plays_account_video ON plays(account, video_id)
+index plays_in_progress CREATE INDEX plays_in_progress ON plays(outcome) WHERE outcome = 'in_progress'
+index snapshot_account CREATE INDEX snapshot_account ON playlist_snapshots(account,state,id)
+index snapshot_item_video CREATE INDEX snapshot_item_video ON playlist_snapshot_items(video_id,snapshot_id)
+index snapshot_playlist CREATE INDEX snapshot_playlist ON playlist_snapshots(account,playlist_id,state,id)
+table library_membership CREATE TABLE library_membership (
+ account TEXT NOT NULL, source_id TEXT NOT NULL, video_id TEXT NOT NULL, position INTEGER NOT NULL,
+ PRIMARY KEY(account, source_id, position)
+)
+table library_refresh CREATE TABLE library_refresh (
+ account TEXT PRIMARY KEY, generation INTEGER NOT NULL, list_complete INTEGER NOT NULL DEFAULT 0,
+ list_reason TEXT, last_refresh INTEGER, last_complete_refresh INTEGER
+, in_progress INTEGER NOT NULL DEFAULT 0, gc_after TEXT)
+table library_sources CREATE TABLE library_sources (
+ account TEXT NOT NULL, source_id TEXT NOT NULL, kind TEXT NOT NULL,
+ title TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, item_count INTEGER NOT NULL DEFAULT 0,
+ fetched_at INTEGER, generation INTEGER NOT NULL, committed_generation INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(account, source_id)
+)
+table library_staging CREATE TABLE library_staging (
+ account TEXT NOT NULL, source_id TEXT NOT NULL, generation INTEGER NOT NULL,
+ position INTEGER NOT NULL, data_id INTEGER NOT NULL, video_id TEXT NOT NULL,
+ PRIMARY KEY(account, source_id, generation, position)
+)
+table library_track_data CREATE TABLE library_track_data (
+ id INTEGER PRIMARY KEY, account TEXT NOT NULL, video_id TEXT NOT NULL, title TEXT NOT NULL,
+ artists_json TEXT NOT NULL, primary_artist TEXT, primary_artist_id TEXT,
+ album TEXT, album_id TEXT, duration_s INTEGER, updated_at INTEGER NOT NULL
+, thumbnail TEXT)
+table library_track_heads CREATE TABLE library_track_heads (
+ account TEXT NOT NULL, video_id TEXT NOT NULL, data_id INTEGER NOT NULL,
+ PRIMARY KEY(account,video_id)
+)
+table playlist_folder_items CREATE TABLE playlist_folder_items (
+ account TEXT NOT NULL, playlist_id TEXT NOT NULL, folder_id TEXT NOT NULL,
+ title TEXT NOT NULL, thumbnail TEXT, last_seen_at INTEGER NOT NULL,
+ PRIMARY KEY(account,playlist_id)
+)
+table playlist_folders CREATE TABLE playlist_folders (
+ account TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, name_key TEXT NOT NULL,
+ pinned INTEGER NOT NULL, position INTEGER NOT NULL, created_at INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL, PRIMARY KEY(account,id), UNIQUE(account,name_key)
+)
+table playlist_saved_filters CREATE TABLE playlist_saved_filters (
+ account TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL,
+ tags TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(account,id)
+)
+table playlist_snapshot_gc CREATE TABLE playlist_snapshot_gc(account TEXT PRIMARY KEY, after_id TEXT)
+table playlist_snapshot_items CREATE TABLE playlist_snapshot_items(
+ snapshot_id INTEGER NOT NULL, position INTEGER NOT NULL, video_id TEXT NOT NULL,
+ PRIMARY KEY(snapshot_id,position)
+)
+table playlist_snapshot_metadata CREATE TABLE playlist_snapshot_metadata(
+ account TEXT NOT NULL, video_id TEXT NOT NULL, title TEXT NOT NULL, artists TEXT NOT NULL,
+ album TEXT, duration_s INTEGER, thumbnail TEXT, PRIMARY KEY(account,video_id)
+)
+table playlist_snapshots CREATE TABLE playlist_snapshots(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, playlist_id TEXT NOT NULL,
+ title TEXT NOT NULL, taken_at INTEGER NOT NULL, source TEXT NOT NULL,
+ track_count INTEGER NOT NULL, content_hash TEXT NOT NULL, state TEXT NOT NULL
+)
+table playlist_tag_dictionary CREATE TABLE playlist_tag_dictionary (
+ account TEXT NOT NULL, tag_key TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY(account,tag_key)
+)
+table playlist_tags CREATE TABLE playlist_tags (
+ account TEXT NOT NULL, playlist_id TEXT NOT NULL, tag_key TEXT NOT NULL, tag TEXT NOT NULL,
+ PRIMARY KEY(account,playlist_id,tag_key)
+)
+table plays CREATE TABLE plays (
+ id INTEGER PRIMARY KEY, account TEXT NOT NULL, video_id TEXT NOT NULL,
+ title TEXT NOT NULL, artist TEXT, artist_id TEXT, album TEXT, duration_s REAL,
+ source TEXT NOT NULL, started_at INTEGER NOT NULL, ended_at INTEGER,
+ played_s REAL NOT NULL, max_position_s REAL NOT NULL, outcome TEXT NOT NULL
+)
+table session_accounts CREATE TABLE session_accounts (session_id INTEGER PRIMARY KEY, account TEXT NOT NULL, identity_version INTEGER NOT NULL DEFAULT 1)
+table smart_playlists CREATE TABLE smart_playlists (
+ account TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, rules_json TEXT NOT NULL,
+ created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(account,id)
+)
+view library_tracks CREATE VIEW library_tracks AS SELECT h.account,h.video_id,d.title,d.artists_json,
+ d.primary_artist,d.primary_artist_id,d.album,d.album_id,d.duration_s,d.updated_at,d.thumbnail
+ FROM library_track_heads h JOIN library_track_data d ON d.id=h.data_id

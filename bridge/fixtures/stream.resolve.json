@@ -1,0 +1,14 @@
+{
+  "url": "https://rr1---sn-fixture.googlevideo.com/videoplayback?expire=1791234567&itag=774&source=youtube",
+  "itag": 774,
+  "mime": "audio/webm; codecs=\"opus\"",
+  "codec": "opus",
+  "bitrate": 268000,
+  "expires_at": 1791234567,
+  "loudness_db": 4.5,
+  "duration_s": 248,
+  "headers": {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+    "Referer": "https://music.youtube.com/"
+  }
+}
