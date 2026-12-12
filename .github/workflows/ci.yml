@@ -59,7 +59,8 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test workspace
-        run: cargo test --workspace
+        # Concurrent index writes can exhaust the two-second history flush deadline.
+        run: cargo test --workspace -- --test-threads=1
       - name: Build release binaries
         run: cargo build --locked --release -p ytm-revamped -p ytm-revamped-gpui --bins --target x86_64-pc-windows-msvc
       - name: Test PE import check

@@ -8,6 +8,7 @@
 # -Upgrade first installs an older build (compiled here) and adds user files to the install
 # folder; the upgrade must reuse that folder without /DIR and keep the user files. The older build
 # uses the pre-rename name "YTM Revamped", so the upgrade must also replace its shortcuts.
+# Setup must refuse a competing install and a replay of the older build after the upgrade.
 # It refuses to run while this AppId or its shortcuts exist, so a real install is never touched.
 [CmdletBinding()]
 param(
@@ -42,12 +43,13 @@ $sentinelHash = (Get-FileHash -LiteralPath $sentinel).Hash
 $userFiles = [ordered]@{}
 
 # Without $dir, Setup picks the folder itself (the registered one on an upgrade).
-function Invoke-Setup([string]$exe, [string]$dir, [string]$log, [switch]$Desktop, [switch]$Refused) {
+function Invoke-Setup([string]$exe, [string]$dir, [string]$log, [switch]$Desktop, [switch]$Refused, [int]$RefusalCode) {
     $tasks = if ($Desktop) { '/MERGETASKS=desktopicon' } else { '/MERGETASKS=!desktopicon' }
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', $tasks, "/LOG=`"$(Join-Path $Scratch $log)`"")
     if ($dir) { $arguments += "/DIR=`"$dir`"" }
     $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList $arguments
     if ($Refused -and $p.ExitCode -eq 0) { throw "$log : setup ran; expected a refusal." }
+    if ($RefusalCode -and $p.ExitCode -ne $RefusalCode) { throw "$log : expected exit $RefusalCode, got $($p.ExitCode)." }
     if (-not $Refused -and $p.ExitCode -ne 0) { throw "$([IO.Path]::GetFileName($exe)) exited $($p.ExitCode); see $Scratch\$log." }
 }
 
@@ -133,9 +135,23 @@ try {
         Set-Content -LiteralPath $sums -Value @(Get-Content -LiteralPath $sums | Where-Object { $_ -notmatch '  README\.txt$' })
         & $iscc /Q '/DAppVersion=0.0.1' '/DAppNumericVersion=0.0.1' '/DAppName=YTM Revamped' "/DPayloadDir=$oldPayload" "/O$Scratch" $iss
         if ($LASTEXITCODE -ne 0) { throw "ISCC exited $LASTEXITCODE." }
-        Invoke-Setup (Join-Path $Scratch 'ytm-revamped-0.0.1-win-x64-setup.exe') $app 'install-previous.log' -Desktop
+        $oldSetup = Join-Path $Scratch 'ytm-revamped-0.0.1-win-x64-setup.exe'
+        Invoke-Setup $oldSetup $app 'install-previous.log' -Desktop
         $installed = $true
         foreach ($link in $oldLinks) { if (-not (Test-Path -LiteralPath $link)) { throw "The older build made no shortcut $link" } }
+        # An otherwise valid upgrade must fail while another Setup holds the shared name.
+        $created = $false
+        $mutex = [Threading.Mutex]::new($false, "Global\$guid.Setup", [ref]$created)
+        try {
+            if (-not $created) { throw 'Another Sillon installer is already running.' }
+            Invoke-Setup $Setup $null 'install-locked.log' -Refused -RefusalCode 1  # InitializeSetup
+            if ((Get-ItemProperty -LiteralPath $key).DisplayVersion -ne '0.0.1') { throw 'Concurrent Setup changed the installed version.' }
+        } finally {
+            $mutex.Dispose()
+        }
+        Write-Host 'Refused a competing Setup while the installer mutex was held.'
+        # A manual repair of the identical version still works once the lock is free.
+        Invoke-Setup $oldSetup $null 'install-repair.log' -Desktop
         # A user file under a name the new release adds blocks the upgrade untouched.
         $userReadme = Join-Path $app 'README.txt'
         Set-Content -LiteralPath $userReadme -Value "user readme $([guid]::NewGuid())"
@@ -154,6 +170,10 @@ try {
         }
         # No /DIR: the upgrade must find the registered folder itself.
         Invoke-Setup $Setup $null 'install.log' -Desktop
+        # The old installer has the same AppId and owns a subset of the new payload. No
+        # collision or app mutex blocks it. Verify the newer registration and bytes below.
+        Invoke-Setup $oldSetup $null 'install-stale.log' -Refused -RefusalCode 7  # PrepareToInstall
+        Write-Host 'Refused the older Setup after the upgrade.'
     } else {
         Invoke-Setup $Setup $app 'install.log' -Desktop
     }

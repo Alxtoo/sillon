@@ -61,6 +61,12 @@ Download the latest build from the
 - `ytm-revamped-<version>-win-x64.zip`: portable folder. Extract it and run
   `ytm-revamped-gpui.exe`, keeping all its files together.
 
+To update, open **Settings → About → Check now**. An installed copy offers
+**Install … and restart**. From the ZIP, **Install on Windows** installs
+or upgrades the Windows copy and opens it after confirmation. Your ZIP folder
+stays unchanged. To keep using the portable version, choose **Open Releases**
+and extract the new ZIP to a fresh folder.
+
 The file names keep the project's earlier name so existing installs and data
 keep working. Requirements: Windows 11 x64 (Windows 10 x64 is intended but not
 yet verified), a D3D11 GPU driver, the Microsoft Edge WebView2 Runtime (for

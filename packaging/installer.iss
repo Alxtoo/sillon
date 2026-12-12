@@ -99,6 +99,21 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 Filename: "{app}\{#AppExe}"; Flags: nowait; Check: Relaunch
 
 [Code]
+const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+
+function CreateMutexW(Attributes: THandle; InitialOwner: BOOL; Name: String): THandle;
+  external 'CreateMutexW@kernel32.dll stdcall setuponly';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall setuponly';
+function RegOpenKeyExW(Root: THandle; Name: String; Options, Access: DWORD; var Key: THandle): Longint;
+  external 'RegOpenKeyExW@advapi32.dll stdcall setuponly';
+function RegQueryValueExW(Key: THandle; Name: String; Reserved: THandle; var Kind: DWORD;
+  Data: String; var Bytes: DWORD): Longint;
+  external 'RegQueryValueExW@advapi32.dll stdcall setuponly';
+function RegCloseKey(Key: THandle): Longint;
+  external 'RegCloseKey@advapi32.dll stdcall setuponly';
+
 // True if Setup was started with the bare /RELAUNCH switch.
 function Relaunch(): Boolean;
 var
@@ -115,7 +130,19 @@ end;
 function InitializeSetup(): Boolean;
 var
   Waited: Integer;
+  SetupMutex: THandle;
 begin
+  // SetupMutex checks and creates separately, after InitializeSetup. Claim the name atomically
+  // across sessions before waiting. Windows closes the non-inherited handle when Setup exits.
+  Result := False;
+  SetupMutex := CreateMutexW(0, False, 'Global\{#AppGuid}.Setup');
+  if (SetupMutex = 0) or (DLLGetLastError = 183) then // ERROR_ALREADY_EXISTS
+  begin
+    if SetupMutex <> 0 then CloseHandle(SetupMutex);
+    Log('Could not acquire the Sillon Setup mutex.');
+    SuppressibleMsgBox('Close any other Sillon installer and try again.', mbError, MB_OK, IDOK);
+    Exit;
+  end;
   if Relaunch() then
   begin
     Waited := 0;
@@ -158,11 +185,116 @@ begin
   end;
 end;
 
-// The folder this AppId is registered in, or '' before the first install.
-function RegisteredDir(): String;
+function Numeric(S: String): Boolean;
+var
+  I: Integer;
 begin
-  if not RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1',
-                             'Inno Setup: App Path', Result) then
+  Result := False;
+  for I := 1 to Length(S) do
+    if (S[I] < '0') or (S[I] > '9') then Exit;
+  Result := True;
+end;
+
+// Keep the three core numbers followed by any prerelease identifiers. Validate build
+// metadata too, but leave it out of precedence, as in the updater's cmp_precedence.
+function ParseSemVer(S: String; var Parts: TArrayOfString): Boolean;
+var
+  I, P, BuildStart: Integer;
+  Part, Build: String;
+begin
+  Result := False;
+  Build := '';
+  P := Pos('+', S);
+  if P > 0 then
+  begin
+    Build := '.' + Copy(S, P + 1, MaxInt);
+    SetLength(S, P - 1);
+  end;
+  P := Pos('-', S);
+  if P = 0 then P := Length(S) + 1;
+  if GetArrayLength(StringSplit(Copy(S, 1, P - 1), ['.'], stAll)) <> 3 then Exit;
+  if P <= Length(S) then S[P] := '.';
+  BuildStart := GetArrayLength(StringSplit(S, ['.'], stAll));
+  Parts := StringSplit(S + Build, ['.'], stAll);
+  for I := 0 to GetArrayLength(Parts) - 1 do
+  begin
+    Part := Parts[I];
+    if Part = '' then Exit;
+    for P := 1 to Length(Part) do
+      if Pos(Part[P], '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-') = 0 then Exit;
+    if (I < BuildStart) and Numeric(Part) and (Length(Part) > 1) and (Part[1] = '0') then Exit;
+    // Rust semver stores the three core numbers as u64.
+    if (I < 3) and (not Numeric(Part) or (Length(Part) > 20) or
+       ((Length(Part) = 20) and (CompareStr(Part, '18446744073709551615') > 0))) then Exit;
+  end;
+  SetArrayLength(Parts, BuildStart);
+  Result := True;
+end;
+
+function CompareSemVer(A, B: TArrayOfString): Integer;
+var
+  I, CountA, CountB: Integer;
+begin
+  CountA := GetArrayLength(A);
+  CountB := GetArrayLength(B);
+  for I := 0 to CountA - 1 do
+  begin
+    if I = CountB then Break;
+    if Numeric(A[I]) <> Numeric(B[I]) then
+    begin
+      if Numeric(A[I]) then Result := -1 else Result := 1;
+      Exit;
+    end;
+    if Numeric(A[I]) then
+    begin
+      Result := Length(A[I]) - Length(B[I]);
+      if Result <> 0 then Exit;
+    end;
+    Result := CompareStr(A[I], B[I]);
+    if Result <> 0 then Exit;
+  end;
+  // A stable version beats any prerelease. Otherwise the longer matching prefix wins.
+  Result := CountA - CountB;
+  if (CountA = 3) or (CountB = 3) then Result := -Result;
+end;
+
+function ReadRegistration(Key: THandle; Name: String; var Value: String): Boolean;
+var
+  Kind, Bytes: DWORD;
+begin
+  // Match the updater's bounded REG_SZ reads, including rejection of embedded NULs.
+  SetLength(Value, 1024);
+  Bytes := 2 * Length(Value);
+  Result := (RegQueryValueExW(Key, Name, 0, Kind, Value, Bytes) = 0) and
+    (Kind = 1) and (Bytes >= 4) and (Bytes mod 2 = 0) and (Pos(#0, Value) = Bytes div 2);
+  if Result then SetLength(Value, Bytes div 2 - 1);
+end;
+
+function CheckRegistration(var Dir: String): String;
+var
+  Key: THandle;
+  Status, Order: Integer;
+  Version: String;
+  Installed, Target: TArrayOfString;
+begin
+  Result := '';
+  Dir := '';
+  Status := RegOpenKeyExW(HKCU, UninstallKey, 0, $0101, Key); // KEY_WOW64_64KEY | KEY_QUERY_VALUE
+  if Status = 2 then Exit; // Only ERROR_FILE_NOT_FOUND means a first install.
+  Result := 'Cannot verify the existing Sillon installation. Setup stopped.';
+  if Status <> 0 then Exit;
+  try
+    if not ReadRegistration(Key, 'Inno Setup: App Path', Dir) or
+       not ReadRegistration(Key, 'DisplayVersion', Version) then Exit;
+  finally
+    RegCloseKey(Key);
+  end;
+  if not ParseSemVer(Version, Installed) or not ParseSemVer('{#AppVersion}', Target) then Exit;
+  Order := CompareSemVer(Target, Installed);
+  // Only a manual repair may reinstall the identical build.
+  if (Order < 0) or ((Order = 0) and (Relaunch() or (Version <> '{#AppVersion}'))) then
+    Result := 'Sillon ' + Version + ' is already installed. Setup requires a newer version.'
+  else
     Result := '';
 end;
 
@@ -207,9 +339,11 @@ end;
 // Setup overwrites and Uninstall removes files in {app}; keep it apart from the user data folders.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  App, Roaming, Local, Foreign: String;
+  App, Roaming, Local, Foreign, RegisteredDir: String;
 begin
-  Result := '';
+  // Re-read after the app wait, under the Setup mutex, before any installation writes.
+  Result := CheckRegistration(RegisteredDir);
+  if Result <> '' then Exit;
   App := Normalized(ExpandConstant('{app}'));
   Roaming := Normalized(ExpandConstant('{userappdata}\ytm-revamped'));
   Local := Normalized(ExpandConstant('{localappdata}\ytm-revamped'));
@@ -219,7 +353,7 @@ begin
       ExpandConstant('{userappdata}\ytm-revamped and {localappdata}\ytm-revamped') + '.'
   // Only an upgrade of the registered folder may write into a folder that already has files:
   // anywhere else a shipped name could replace a file Setup never owned, and Uninstall delete it.
-  else if ((RegisteredDir() = '') or (Normalized(RegisteredDir()) <> App)) and
+  else if ((RegisteredDir = '') or (Normalized(RegisteredDir) <> App)) and
           HasEntries(ExpandConstant('{app}')) then
     Result := 'Choose a new or empty install folder: ' + ExpandConstant('{app}') + ' already contains files.'
   else

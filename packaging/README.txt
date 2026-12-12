@@ -58,10 +58,13 @@ Settings, choose "Connect Last.fm" and approve access in your browser.
 The API secret is plain text in config.toml; keep it private.
 
 Updating
-Quit fully (including the notification-area icon). With the installer, run the
-newer setup exe: it upgrades in place, and uninstalling never removes the user
-data folders above. With the zip, extract the new package to
-a fresh folder and run its exe. User data remains in the locations above;
+Open Settings > About > Check now from the default profile. Close other copies
+of Sillon first. An installed copy can update and restart. From the zip,
+Install on Windows installs or upgrades the Windows copy and opens it after
+confirmation. Your portable folder stays unchanged.
+
+To stay portable, choose Open Releases, extract the new zip into a fresh
+folder and run its exe. User data remains in the locations above;
 do not copy it into the application folder. Keep the old package until the new
 one works. SHA256SUMS.txt lists SHA-256 checksums for the nine payload files;
 it does not hash itself.
