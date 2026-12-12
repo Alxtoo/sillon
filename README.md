@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="crates/app/assets/app-256.png" width="64" height="64" alt="">
 
 # Sillon
 
@@ -18,19 +18,25 @@ interface and plays audio through mpv. A small Node.js bridge built on
 - **Playback**: high-quality audio streams (Opus/AAC, up to 256 kbps with
   Premium) through libmpv, with loudness normalization, a queue, radio,
   autoplay suggestions and Random, Balanced and Discovery shuffle styles.
+  [Playback options](docs/playback-transitions.md) include a sleep timer
+  and optional fades between tracks. Load a local [LRC file](docs/lyrics.md)
+  in Now Playing to follow the lyrics or jump to a line. You can also
+  [resume a saved session or undo the last queue edit](docs/session-queue.md).
 - **Library and browse**: home, search with suggestions, playlists, liked
   songs, albums, artists and history. Pages come from a local cache first, so
   they open instantly and still show offline. Playlist folders, tags, filters
   and snapshots are stored locally.
-- **Smart DJ**: a local planner that steers between familiar and new music,
-  with artist spacing, locks and an editable "Coming up" list. Optional
+- **[Smart DJ](docs/gpui/smart-dj.md)**: a local planner that steers between
+  familiar and new music, with artist spacing, locks and an editable "Coming up"
+  list. Choose continuous playback or a mix of about 15, 30, 45 or 60 minutes. Optional
   natural-language [DJ prompts](docs/dj-prompts.md) work with any
   OpenAI-compatible provider, including a local server.
 - **Smart Playlists**: rule-based playlists evaluated against your local
   library index, which you can also
   [generate or refine with AI](docs/smart-playlist-ai.md) (optional).
 - **Listening history and stats**: a durable local history of what you play,
-  with stats and CSV export.
+  with stats and CSV export. Open a [monthly recap](docs/monthly-recap.md)
+  to see your most played artists and replay your top songs.
 - **[Audio Studio](docs/audio-studio.md)**: a ten-band equalizer with preamp,
   presets and an output meter.
 - **Desktop integration**: Windows media keys and media overlay (SMTC), tray

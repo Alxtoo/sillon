@@ -69,6 +69,9 @@ fn dj() -> dj_model::View {
         error: false,
         needs_index: false,
         play_now: false,
+        minutes: 0,
+        estimate: String::new(),
+        can_start: true,
         status: "Off · planning from Whole library".into(),
         note: "Only 0 songs fit these settings".into(),
         knobs: Default::default(),
@@ -388,6 +391,13 @@ fn dj_consumer_choices_keyboard_slider_and_manual_prompt_fence(cx: &mut TestAppC
     click(cx, ("popup-choice", 2usize));
     assert!(matches!(pop(&commands),Some(UiCommand::DjPrompt(c)) if c.action=="edit"));
     assert_eq!(pop(&commands), Some(UiCommand::Dj("source".into(), 2, 8)));
+    click(cx, "dj-length");
+    click(cx, ("popup-choice", 3usize));
+    assert!(matches!(pop(&commands),Some(UiCommand::DjPrompt(c)) if c.action=="edit"));
+    assert_eq!(
+        pop(&commands),
+        Some(UiCommand::Dj("duration".into(), 45, 8))
+    );
     click(cx, "dj-toggle");
     assert!(matches!(pop(&commands),Some(UiCommand::DjPrompt(c)) if c.action=="edit"));
     assert_eq!(pop(&commands), Some(UiCommand::Dj("toggle".into(), 0, 8)));

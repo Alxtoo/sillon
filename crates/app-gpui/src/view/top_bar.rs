@@ -116,17 +116,12 @@ impl View {
             .window_control_area(WindowControlArea::Drag)
             .child(
                 // Decorative mark, not announced.
-                div()
+                svg()
+                    .data(include_bytes!("../../../../assets/icon.svg"))
                     .size(px(22.))
                     .mr(px(8.))
                     .flex_shrink_0()
-                    .rounded_full()
-                    .border_2()
-                    .border_color(tokens.accent)
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(div().size(px(6.)).rounded_full().bg(tokens.accent)),
+                    .text_color(tokens.text),
             )
             .child(self.top_bar_history(compact, failed, control_gap, window, cx))
             .child(navigation)

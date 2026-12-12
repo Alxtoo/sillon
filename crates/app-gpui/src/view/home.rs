@@ -13,6 +13,43 @@ impl View {
         self.tokens.row - if self.is_home() { 8. } else { 12. }
     }
 
+    pub(super) fn home_resume(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let (token, seconds) = self.now.resume?;
+        if self.account_blocked || self.now.playing || self.now.loading || !self.now.has_track {
+            return None;
+        }
+        let epoch = self.account_epoch;
+        let at = ytm_app_runtime::vm::rows::duration_text(Some(seconds as u32));
+        let detail = format!("{} · {at}", self.now.title);
+        Some(
+            div()
+                .flex()
+                .flex_shrink_0()
+                .items_center()
+                .gap_3()
+                .mb_4()
+                .child(
+                    Button::element("home-resume", "Resume last session")
+                        .accessibility_label(format!(
+                            "Resume last session, {} at {at}",
+                            self.now.title
+                        ))
+                        .disabled(self.failed.is_some())
+                        .flex_shrink_0()
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.send(UiCommand::ResumeSession { epoch, token }, cx)
+                        })),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .text_color(self.tokens.secondary)
+                        .child(detail),
+                ),
+        )
+    }
+
     pub(super) fn home_dj_strip(&self, cx: &mut Context<Self>) -> Option<Div> {
         let dj = self.dj.view.as_ref().filter(|v| v.on)?;
         let t = &self.tokens;
@@ -207,5 +244,52 @@ impl View {
             self.layout[..band].iter().rev().find(selectable)
         }?;
         Some(next.rows.start + (selected - self.layout[band].rows.start).min(next.rows.len() - 1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{
+        regressions::setup,
+        settings::tests::{click, page},
+    };
+    use super::*;
+    use core::prelude::v1::test;
+    use gpui_kit::base::test_support::find;
+
+    #[gpui_kit::test]
+    fn home_resume_uses_only_the_restored_session_and_saved_time(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = setup(cx);
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                s.apply(UiUpdate::Page(page(1, PageKind::Home)), cx);
+                s.now.has_track = true;
+                s.now.title = "Fixture".into();
+                s.now.position = 2.;
+                s.now.resume = Some((11, 92.));
+                cx.notify();
+            })
+        });
+        cx.update(|w, _| {
+            assert_eq!(
+                find(w, &[], &"home-resume".into()).unwrap().label(),
+                Some("Resume last session, Fixture at 1:32")
+            );
+        });
+        click(cx, "home-resume");
+        assert_eq!(
+            cmd.pop(),
+            Some(UiCommand::ResumeSession {
+                epoch: 0,
+                token: 11
+            })
+        );
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                s.now.playing = true;
+                cx.notify();
+            })
+        });
+        cx.update(|w, _| assert!(find(w, &[], &"home-resume".into()).is_none()));
     }
 }

@@ -193,6 +193,7 @@ impl Tracker {
                 Vec::new()
             }
             PlaybackEvent::SnapshotBoundary(_)
+            | PlaybackEvent::PlaybackOptions { .. }
             | PlaybackEvent::Notice(_)
             | PlaybackEvent::DjAppended { .. }
             | PlaybackEvent::AudioStudioFailed(_) => Vec::new(),

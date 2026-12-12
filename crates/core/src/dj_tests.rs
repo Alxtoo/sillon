@@ -26,6 +26,43 @@ fn signals() -> Signals {
     }
 }
 #[test]
+fn timed_plan_fits_whole_songs_and_keeps_locks_even_over_budget() {
+    let mut pool: Vec<_> = (0..5).map(|i| row(i, i)).collect();
+    for (r, duration) in pool
+        .iter_mut()
+        .zip([Some(700), Some(510), Some(390), Some(0), None])
+    {
+        r.metadata.duration_s = duration;
+    }
+    let mut s = signals();
+    s.target_s = Some(900);
+    let picks = |s: &Signals| plan(&pool, s, &Knobs::default(), 0, &[], 20);
+    let total = |s: &Signals| {
+        picks(s)
+            .iter()
+            .map(|p| estimated_seconds(p.track.duration_s))
+            .sum::<u32>()
+    };
+    assert_eq!(total(&s), 900);
+    s.locked.insert(
+        16,
+        Planned {
+            track: pool[0].metadata.track(),
+            reason: "Locked".into(),
+        },
+    );
+    assert_eq!(total(&s), 880);
+    assert_eq!(picks(&s)[1].track.video_id, pool[0].metadata.video_id);
+    s.target_s = Some(0);
+    assert_eq!(total(&s), 700);
+    s.locked.clear();
+    assert!(picks(&s).is_empty());
+    s.target_s = Some(350);
+    assert_eq!(total(&s), 360);
+    s.target_s = Some(270);
+    assert_eq!(total(&s), 180, "equal distances favour the shorter mix");
+}
+#[test]
 fn deterministic_permuted_pool_unique_excluded_and_short() {
     let mut pool: Vec<_> = (0..100).map(|i| row(i, i % 10)).collect();
     let mut s = signals();

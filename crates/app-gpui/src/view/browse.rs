@@ -2069,10 +2069,11 @@ mod tests {
                         rows: vec![ytm_app_runtime::vm::player::QueueRowView {
                             title: "Queued".into(),
                             subtitle: String::new(),
-                            duration: String::new(),
+                            duration_s: None,
                             thumbnail: Some("invalid:queued".into()),
                             current: false,
                             suggested: false,
+                            dj: false,
                         }],
                     },
                     cx,

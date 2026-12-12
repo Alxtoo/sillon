@@ -1,7 +1,7 @@
 use super::top_bar::TITLE_BAR;
 use super::*;
 use gpui_kit::component::{Icon, Sizable, button::Button as KitButton};
-use ytm_player::ShuffleMode;
+use ytm_player::{ShuffleMode, SleepTimer};
 
 pub(super) const WIDTH: f32 = 320.;
 /// Square cover (owner override of the earlier round 280 px cover).
@@ -245,6 +245,9 @@ impl View {
             .child(
                 gpui_kit::base::Button::new("queue")
                     .accessibility_label(format!("Up next, {next_title}. Toggle queue"))
+                    .when(!failed && next.is_some(), |b| {
+                        b.aria_description(self.queue_summary.clone())
+                    })
                     .selected(self.queue_open)
                     .disabled(failed)
                     .when(failed, |b| b.aria_description(DISABLED_REASON))
@@ -279,9 +282,14 @@ impl View {
                             .line_height(relative(1.35))
                             .child(
                                 div()
+                                    .truncate()
                                     .text_size(px(t.caption))
                                     .text_color(t.secondary)
-                                    .child("Up next"),
+                                    .child(if next.is_some() {
+                                        format!("Up next · {}", self.queue_summary)
+                                    } else {
+                                        "Up next".to_owned()
+                                    }),
                             )
                             .child(
                                 div()
@@ -406,29 +414,36 @@ impl View {
     }
 
     /// "Playback options" opens a column-wide panel above it (replaces the "…" popup):
-    /// shuffle style, repeat mode, Equalizer → Audio Studio and the mini player.
+    /// shuffle, repeat, sleep, track fades, Equalizer → Audio Studio and the mini player.
     fn playback_options(&self, failed: bool, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = &self.tokens;
         let open = self.playback_options && !failed;
         let this = cx.entity().downgrade();
         let button = crate::components::disclosure(
-            Button::element("player-options", "Playback options")
-                .track_focus(&self.more_button)
-                .w_full()
-                .h(px(34.))
-                .when(open, |b| b.bg(crate::theme::SOFT_HOVER))
-                .when(failed, |b| b.disabled(true).tooltip(DISABLED_REASON))
-                .icon(Icon::new(IconName::SlidersHorizontal).with_size(px(16.)))
-                .child(
-                    Icon::new(if open {
-                        IconName::ChevronUp
-                    } else {
-                        IconName::ChevronDown
-                    })
-                    .with_size(px(14.))
-                    .text_color(t.secondary),
-                )
-                .on_click(cx.listener(|s, _, w, cx| s.toggle_playback_options(w, cx))),
+            Button::element(
+                "player-options",
+                match self.now.sleep {
+                    SleepTimer::Off => "Playback options".to_owned(),
+                    SleepTimer::Minutes(m) => format!("Playback options · Sleep {m} min"),
+                    SleepTimer::EndOfTrack(_) => "Playback options · Sleep at end".to_owned(),
+                },
+            )
+            .track_focus(&self.more_button)
+            .w_full()
+            .h(px(34.))
+            .when(open, |b| b.bg(crate::theme::SOFT_HOVER))
+            .when(failed, |b| b.disabled(true).tooltip(DISABLED_REASON))
+            .icon(Icon::new(IconName::SlidersHorizontal).with_size(px(16.)))
+            .child(
+                Icon::new(if open {
+                    IconName::ChevronUp
+                } else {
+                    IconName::ChevronDown
+                })
+                .with_size(px(14.))
+                .text_color(t.secondary),
+            )
+            .on_click(cx.listener(|s, _, w, cx| s.toggle_playback_options(w, cx))),
             open,
             move |expanded, w, cx| {
                 let _ = this.update(cx, |s, cx| {
@@ -552,6 +567,43 @@ impl View {
                 .on_click(cx.listener(move |s, _, _, cx| s.send(UiCommand::SetRepeat(target), cx))),
             );
         }
+        let mut sleep = crate::components::segmented().w_full();
+        for (i, (label, target)) in [
+            ("Off", Some(SleepTimer::Off)),
+            ("15", Some(SleepTimer::Minutes(15))),
+            ("30", Some(SleepTimer::Minutes(30))),
+            ("45", Some(SleepTimer::Minutes(45))),
+            ("60", Some(SleepTimer::Minutes(60))),
+            ("End", self.now.entry.map(SleepTimer::EndOfTrack)),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let name = match target {
+                Some(SleepTimer::Off) => "Cancel sleep timer".to_owned(),
+                Some(SleepTimer::Minutes(m)) => format!("Sleep timer, pause after {m} minutes"),
+                _ => "Sleep timer, pause at end of current track".to_owned(),
+            };
+            sleep = sleep.child(
+                crate::components::segment(
+                    ("options-sleep", i),
+                    label,
+                    target == Some(self.now.sleep),
+                    t,
+                )
+                .flex_1()
+                .px(px(3.))
+                .accessibility_label(name.clone())
+                .tooltip(name)
+                .disabled(target.is_none())
+                .on_click(cx.listener(move |s, _, _, cx| {
+                    if let Some(timer) = target {
+                        s.send(UiCommand::SetSleepTimer(timer), cx);
+                    }
+                })),
+            );
+        }
+        let fade = self.now.track_fade;
         let preset = self
             .studio
             .as_ref()
@@ -620,6 +672,27 @@ impl View {
                     .child(caption("Repeat"))
                     .child(repeats),
             )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(6.))
+                    .child(caption("Sleep timer · minutes or track end"))
+                    .child(sleep),
+            )
+            .child(
+                Button::element("options-track-fade", "Fade between tracks")
+                    .w_full()
+                    .h(px(36.))
+                    .justify_start()
+                    .toggled(fade)
+                    .tooltip("Fade out, then in, on automatic track changes")
+                    .child(div().flex_1())
+                    .child(crate::components::switch(fade, t))
+                    .on_click(
+                        cx.listener(move |s, _, _, cx| s.send(UiCommand::SetTrackFade(!fade), cx)),
+                    ),
+            )
             .child(div().h(px(1.)).bg(t.divider))
             .child(
                 row("options-equalizer", IconName::SlidersVertical, "Equalizer")
@@ -676,10 +749,11 @@ mod tests {
                         rows: vec![QueueRowView {
                             title: "Next fixture".into(),
                             subtitle: String::new(),
-                            duration: String::new(),
+                            duration_s: None,
                             thumbnail: None,
                             current: false,
                             suggested: false,
+                            dj: false,
                         }],
                     },
                     cx,
@@ -741,6 +815,38 @@ mod tests {
             commands.pop(),
             Some(UiCommand::SetRepeat(ytm_player::Repeat::Off))
         );
+        cx.update(|w, _| {
+            let timer = find(w, &[], &("options-sleep", 1usize).into()).unwrap();
+            assert_eq!(timer.label(), Some("Sleep timer, pause after 15 minutes"));
+        });
+        for (i, minutes) in [15, 30, 45, 60].into_iter().enumerate() {
+            click(cx, ("options-sleep", i + 1));
+            assert_eq!(
+                commands.pop(),
+                Some(UiCommand::SetSleepTimer(SleepTimer::Minutes(minutes)))
+            );
+        }
+        click(cx, ("options-sleep", 0usize));
+        assert_eq!(
+            commands.pop(),
+            Some(UiCommand::SetSleepTimer(SleepTimer::Off))
+        );
+        click(cx, "options-track-fade");
+        assert_eq!(commands.pop(), Some(UiCommand::SetTrackFade(true)));
+        cx.update(|_, cx| {
+            view.update(cx, |s, cx| {
+                s.now.entry = Some(42);
+                s.now.track_fade = true;
+                cx.notify();
+            })
+        });
+        click(cx, ("options-sleep", 5usize));
+        assert_eq!(
+            commands.pop(),
+            Some(UiCommand::SetSleepTimer(SleepTimer::EndOfTrack(42)))
+        );
+        click(cx, "options-track-fade");
+        assert_eq!(commands.pop(), Some(UiCommand::SetTrackFade(false)));
         assert_eq!(commands.pop(), None);
         // Esc closes the panel and returns focus to its button.
         cx.update(|w, cx| view.update(cx, |s, cx| assert!(s.close_playback_options(w, cx))));

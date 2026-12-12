@@ -23,7 +23,7 @@ pub mod play_log;
 
 pub use controller::{
     Command, ControllerHandle, Deps, Engine, History, Notice, PlaybackEvent, PlaybackStatus,
-    QueueStore, QueueView, Radio, Streams, spawn as spawn_controller,
+    QueueStore, QueueView, Radio, SleepTimer, Streams, spawn as spawn_controller,
 };
 
 pub mod adapters;

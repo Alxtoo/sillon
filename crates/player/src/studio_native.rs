@@ -96,6 +96,197 @@ fn assert_chain(player: &Player, gain: f64, studio: &StudioSettings) {
 }
 
 #[test]
+fn native_session_restore_confirms_paused_after_start_without_playing() {
+    use crate::{Engine, PlaybackState};
+    let (_dir, p, stream) = setup();
+    let mut events = p.subscribe();
+    let id = Engine::load(&p, &stream, 12.5, true).unwrap();
+    let mut started = false;
+    until(|| {
+        while let Ok(event) = events.try_recv() {
+            match event {
+                PlayerEvent::TrackStarted { entry_id } => started = entry_id == id,
+                PlayerEvent::State(PlaybackState::Playing) => panic!("restore autoplayed"),
+                PlayerEvent::State(PlaybackState::Paused) if started => return true,
+                _ => {}
+            }
+        }
+        false
+    });
+    until(|| p.position().is_some_and(|s| (s - 12.5).abs() < 0.1));
+}
+
+#[test]
+fn native_lyric_seek_cannot_follow_a_prefetched_entry() {
+    check_lyric_seek(false);
+}
+
+#[test]
+fn native_lyric_seek_cannot_follow_a_same_index_replacement() {
+    check_lyric_seek(true);
+}
+
+fn check_lyric_seek(replace: bool) {
+    use crate::Engine;
+    let (_dir, mut p, stream) = setup();
+    p.set_paused(true).unwrap();
+    let first = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some());
+    assert!(Engine::seek_entry(&p, first, 12.5).unwrap());
+    until(|| p.position().is_some_and(|s| (s - 12.5).abs() < 0.1));
+    if replace {
+        p.before_entry_write = Some(|p| {
+            let path = p.mpv.get_string("path").unwrap();
+            p.mpv.command(&["loadfile", &path, "replace"]).unwrap();
+            until(|| p.position().is_some_and(|s| s < 0.1));
+        });
+    } else {
+        p.set_next(&stream).unwrap();
+        p.before_entry_write = Some(|p| {
+            p.mpv.command(&["playlist-next", "force"]).unwrap();
+            until(|| p.position().is_some_and(|s| s < 0.1));
+        });
+    }
+    // Hold event delivery after the controller's last drain, while mpv keeps running.
+    let delivery = p.audio.lock().unwrap();
+    let applied = Engine::seek_entry(&p, first, 42.);
+    drop(delivery);
+    p.before_entry_write = None;
+    let second = p.entry_id_at(if replace { 0 } else { 1 }).unwrap();
+    assert_ne!(first, second);
+    assert!(!applied.unwrap());
+    assert!(!Engine::seek_entry(&p, first, 43.).unwrap());
+    until(|| p.mpv.get_string("seeking").as_deref().ok() == Some("no"));
+    assert!(
+        p.position().unwrap() < 0.1,
+        "successor at {:?}",
+        p.position()
+    );
+    assert!(Engine::seek_entry(&p, second, 17.25).unwrap());
+    until(|| p.position().is_some_and(|s| (s - 17.25).abs() < 0.1));
+    p.before_entry_write = Some(|p| {
+        p.stop().unwrap();
+        until(|| p.position().is_none());
+    });
+    assert!(!Engine::seek_entry(&p, second, 44.).unwrap());
+}
+
+#[test]
+fn native_fade_is_local_to_the_entry_and_preserves_eq_volume_and_mute() {
+    let (_dir, p, mut stream) = setup();
+    p.set_volume(37.).unwrap();
+    p.set_mute(true).unwrap();
+    let studio = full();
+    p.set_audio_studio(studio.clone());
+    let first = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some_and(|v| v > 0.1));
+    p.set_fade(first, 0.1).unwrap();
+    assert_chain(&p, -24.5, &studio);
+    p.set_fade(first, 0.01).unwrap();
+    assert_chain(&p, -44.5, &studio);
+    p.set_fade(first, 1.).unwrap();
+    assert_chain(&p, -4.5, &studio);
+    p.set_fade(first, 0.).unwrap();
+    stream.loudness_db = None;
+    let second = p.load(&stream, 2.).unwrap();
+    until(|| p.position().is_some_and(|v| v > 2.1));
+    p.set_fade(first, 0.1).unwrap();
+    assert_chain(&p, 0., &studio);
+    p.set_fade(second, 0.1).unwrap();
+    assert_chain(&p, -20., &studio);
+    p.set_fade(second, 1.).unwrap();
+    assert_chain(&p, 0., &studio);
+    assert_eq!(p.audio(), (Some(37.), Some(true)));
+}
+
+#[test]
+fn native_fade_cannot_cross_an_interleaved_entry_change() {
+    let (_dir, mut p, mut stream) = setup();
+    p.set_paused(true).unwrap();
+    p.set_volume(37.).unwrap();
+    p.set_mute(true).unwrap();
+    p.set_audio_studio(full());
+    let first = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some() && readback(&p).contains("equalizer"));
+    assert_chain(&p, -4.5, &full());
+    stream.loudness_db = Some(2.);
+    let second = p.set_next(&stream).unwrap();
+    p.before_entry_write = Some(|p| {
+        p.mpv.command(&["playlist-next", "force"]).unwrap();
+        until(|| p.mpv.get_f64("volume-gain").ok() == Some(-2.) && p.position().is_some());
+    });
+    p.set_fade(first, 0.1).unwrap();
+    p.before_entry_write = None;
+    assert_chain(&p, -2., &full());
+    p.set_fade(second, 0.1).unwrap();
+    assert_chain(&p, -22., &full());
+    p.set_fade(second, 1.).unwrap();
+    assert_chain(&p, -2., &full());
+    assert_eq!(p.audio(), (Some(37.), Some(true)));
+}
+
+#[test]
+fn native_fade_restore_cannot_cross_a_replacement_at_the_same_index() {
+    let (_dir, mut p, stream) = setup();
+    p.set_paused(true).unwrap();
+    let first = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some());
+    p.set_fade(first, 0.1).unwrap();
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), -24.5);
+    p.before_entry_write = Some(|p| {
+        let path = p.mpv.get_string("path").unwrap();
+        p.mpv.command(&["loadfile", &path, "replace"]).unwrap();
+        until(|| p.position().is_some() && p.mpv.get_f64("volume-gain").ok() == Some(0.));
+    });
+    p.set_fade(first, 1.).unwrap();
+    p.before_entry_write = None;
+    let second = p.entry_id_at(0).unwrap();
+    assert_ne!(first, second);
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), 0.);
+    p.set_fade(second, 0.1).unwrap();
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), -20.);
+    p.set_fade(second, 1.).unwrap();
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), 0.);
+}
+
+#[test]
+fn native_fade_during_a_failed_load_leaves_the_following_entry_clean() {
+    let (_dir, mut p, mut stream) = setup();
+    p.set_paused(true).unwrap();
+    let first = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some());
+    p.before_entry_write = Some(|p| {
+        let mut events = p.subscribe();
+        let missing = format!("{}.missing", p.mpv.get_string("path").unwrap());
+        p.mpv.command(&["loadfile", &missing, "replace"]).unwrap();
+        until(|| {
+            while let Ok(event) = events.try_recv() {
+                if matches!(
+                    event,
+                    PlayerEvent::Ended {
+                        reason: crate::EndReason::Error(_),
+                        ..
+                    }
+                ) {
+                    return true;
+                }
+            }
+            false
+        });
+    });
+    p.set_fade(first, 0.1).unwrap();
+    p.before_entry_write = None;
+    stream.loudness_db = None;
+    let next = p.load(&stream, 0.).unwrap();
+    until(|| p.position().is_some());
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), 0.);
+    p.set_fade(next, 0.1).unwrap();
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), -20.);
+    p.set_fade(next, 1.).unwrap();
+    assert_eq!(p.mpv.get_f64("volume-gain").unwrap(), 0.);
+}
+
+#[test]
 fn native_studio_full_chain_live_normalization_bypass_and_device() {
     let (_dir, p, stream) = setup();
     let mut studio = full();

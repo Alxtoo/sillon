@@ -2,6 +2,8 @@ use super::*;
 use crate::components::popup::{Dismiss, Popup};
 use ytm_app_runtime::vm::model::studio_model::Command as StudioCommand;
 
+mod lyrics;
+
 fn studio_pill(id: impl Into<ElementId>, label: &str, t: &Tokens) -> gpui_kit::base::Button {
     let focus = t.focus;
     let hover = t.hover;
@@ -561,8 +563,9 @@ impl View {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let (lyrics_controls, lyrics) = self.render_lyrics(w, cx);
         let wide = self.studio_open || f32::from(w.viewport_size().width) >= 880.;
-        let size = (if self.studio_open {
+        let size = (if self.studio_open || (!wide && lyrics.is_some()) {
             120.
         } else {
             f32::from(w.viewport_size().height) - 340.
@@ -682,6 +685,7 @@ impl View {
                     .child(mini)
                     .child(div().flex_1().child(self.volume.clone())),
             );
+        copy = copy.children(lyrics);
         if self.studio_open {
             copy = copy.child(self.render_studio(w, cx));
         }
@@ -734,12 +738,15 @@ impl View {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
+                    .gap_2()
                     .justify_between()
                     .p_3()
                     .child(
                         Button::element("collapse", "Close Now Playing")
                             .on_click(cx.listener(|s, _, w, cx| s.close_now(w, cx))),
                     )
+                    .child(lyrics_controls)
                     .child(
                         Button::element("studio", "Audio Studio")
                             .selected(self.studio_open)

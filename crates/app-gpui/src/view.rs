@@ -220,6 +220,11 @@ fn items(page: &PageView, filtered_playlists: bool) -> Vec<Item> {
 }
 fn without_metadata(now: NowPlayingView) -> NowPlayingView {
     NowPlayingView {
+        sleep: match now.sleep {
+            ytm_player::SleepTimer::EndOfTrack(_) => Default::default(),
+            timer => timer,
+        },
+        track_fade: now.track_fade,
         playing: now.playing,
         loading: now.loading,
         volume: now.volume,
@@ -241,7 +246,7 @@ pub struct View {
     organisation_chips_scroll: ScrollHandle,
     library_tools_open: bool,
     organisation_chips_focus: Option<FocusHandle>,
-    stats: ytm_app_runtime::vm::stats_view::View,
+    stats: Arc<ytm_app_runtime::vm::stats_view::View>,
     smart: smart::State,
     dj: dj::State,
     settings: Option<ytm_app_runtime::vm::model::SettingsView>,
@@ -382,10 +387,11 @@ pub struct View {
     pub(crate) startup: Option<crate::guard::Presents>,
     pub(crate) native: std::rc::Rc<dyn crate::mini::Native>,
     queue: Arc<Vec<QueueRowView>>,
+    queue_summary: String,
     queue_generation: u64,
     queue_ids: Vec<u64>,
     queue_pending_ids: Option<(u64, Vec<u64>)>,
-    queue_move_pending: Option<(u64, usize)>,
+    queue_move_pending: Option<(u64, usize, usize)>,
     queue_open: bool,
     queue_focus: FocusHandle,
     queue_selected: usize,
@@ -717,6 +723,7 @@ impl View {
             startup: None,
             native: std::rc::Rc::new(crate::mini::Win32),
             queue: Arc::default(),
+            queue_summary: String::new(),
             queue_generation: 0,
             queue_ids: Vec::new(),
             queue_pending_ids: None,
@@ -825,6 +832,7 @@ impl View {
         self.pagination = None;
         self.loading_more = false;
         self.queue = Arc::default();
+        self.queue_summary.clear();
         self.queue_ids.clear();
         self.queue_anchor = None;
         self.queue_bounds.borrow_mut().clear();
@@ -1072,7 +1080,7 @@ impl View {
             UiUpdate::Dj(view) => self.apply_dj(view, cx),
             UiUpdate::DjPrompt(view) => self.dj.prompt = view,
             UiUpdate::Stats(stats) => {
-                self.stats = stats;
+                self.stats = Arc::new(stats);
                 self.scroll.remeasure();
             }
             UiUpdate::RevealHistorySettings | UiUpdate::RevealAudioStudio => {
@@ -1212,6 +1220,7 @@ impl Render for View {
                 .child(self.render_now(transport, mini, window, cx))
                 .into_any_element();
         }
+        self.retain_lyrics(window, cx);
         self.prepare_browse(window, cx);
         let body = self.render_body(window, cx);
         let header = self.top_bar(failed, window, cx);
@@ -1574,7 +1583,10 @@ impl View {
             .when(show_tools, |d| {
                 d.child(self.organisation_controls(window, cx))
             })
-            .when(self.is_home(), |d| d.children(self.home_dj_strip(cx)))
+            .when(self.is_home(), |d| {
+                d.children(self.home_resume(cx))
+                    .children(self.home_dj_strip(cx))
+            })
             .child(body)
     }
     fn render_root(

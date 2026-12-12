@@ -189,7 +189,7 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
         }
     }
     pub(super) fn stats_period(&mut self, period: usize) {
-        if self.page.route == Route::Stats && period < 4 {
+        if self.page.route == Route::Stats && period < 6 && self.stats.scope == self.stats_scope() {
             // Another period is an explicit filter change: a new visit. Choosing the shown one
             // again changes nothing.
             if period != self.stats.period {
@@ -229,7 +229,7 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
         use crate::vm::stats_view::{View, quantity, time};
         let can_export = self.stats_active() && !self.stats.exporting;
         let mut view = if let Some(s) = &self.stats.result {
-            let p = &s.periods[self.stats.period];
+            let p = s.period(self.stats.period);
             self.page.sections = vec![Section::Stats];
             if s.recording_since.is_some() {
                 self.page.sections.push(Section::Title {

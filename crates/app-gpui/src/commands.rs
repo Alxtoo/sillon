@@ -80,6 +80,9 @@ impl Commands {
         let (queue, last) = &mut *guard;
         let replace = queue.back().is_some_and(|(old, _)| {
             volume_replaces(old, &command)
+                || matches!((old, &command),
+                (UiCommand::SeekEntry { epoch: a, entry: i, .. }, UiCommand::SeekEntry { epoch: b, entry: j, .. })
+                    if a == b && i == j)
                 || matches!(
                 (old, &command),
                 (UiCommand::Seek(_), UiCommand::Seek(_))
@@ -123,6 +126,37 @@ impl Commands {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lyric_seeks_only_coalesce_for_the_same_account_and_entry() {
+        let (commands, _) = Commands::new();
+        let seek = |epoch, entry, seconds| UiCommand::SeekEntry {
+            epoch,
+            entry,
+            seconds,
+        };
+        for command in [
+            UiCommand::Seek(1.),
+            UiCommand::Seek(2.),
+            seek(1, 1, 3.),
+            seek(1, 1, 4.),
+            seek(1, 2, 5.),
+            seek(2, 2, 6.),
+            UiCommand::Seek(7.),
+        ] {
+            commands.send(command).unwrap();
+        }
+        for command in [
+            UiCommand::Seek(2.),
+            seek(1, 1, 4.),
+            seek(1, 2, 5.),
+            seek(2, 2, 6.),
+            UiCommand::Seek(7.),
+        ] {
+            assert_eq!(commands.pop(), Some(command));
+        }
+        assert!(commands.pop().is_none());
+    }
+
     #[test]
     fn drag_coalesces_but_discrete_commands_are_barriers_and_overflow_is_reported() {
         let (commands, _) = Commands::new();

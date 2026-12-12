@@ -33,11 +33,20 @@ impl Engine for Player {
     fn seek(&self, secs: f64) -> Result<(), String> {
         Player::seek(self, secs).map_err(|e| e.to_string())
     }
+    fn seek_entry(&self, entry: i64, secs: f64) -> Result<bool, String> {
+        Player::seek_entry(self, entry, secs).map_err(|e| e.to_string())
+    }
     fn stop(&self) -> Result<(), String> {
         Player::stop(self).map_err(|e| e.to_string())
     }
     fn audio(&self) -> (Option<f64>, Option<bool>) {
         Player::audio(self)
+    }
+    fn set_fade(&self, entry: i64, amplitude: f64) -> Result<(), String> {
+        Player::set_fade(self, entry, amplitude).map_err(|e| e.to_string())
+    }
+    fn fade_position(&self) -> Option<f64> {
+        self.position()
     }
 }
 

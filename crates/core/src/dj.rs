@@ -77,6 +77,8 @@ impl Knobs {
 }
 #[derive(Clone, Debug, Default)]
 pub struct Signals {
+    /// Remaining time after previously queued DJ picks, before preview locks.
+    pub target_s: Option<u32>,
     pub discovery: DiscoverySignals,
     pub stats: HashMap<String, Stats>,
     pub excluded: HashSet<String>,
@@ -91,6 +93,40 @@ pub struct Signals {
 pub struct Planned {
     pub track: Track,
     pub reason: String,
+}
+pub const UNKNOWN_DURATION_S: u32 = 180;
+
+pub fn estimated_seconds(duration: Option<u32>) -> u32 {
+    duration.filter(|&s| s > 0).unwrap_or(UNKNOWN_DURATION_S)
+}
+
+// Each bit identifies one of the first 64 viable weighted candidates. Keep a shortest
+// selection for each attainable second so a long tail of short tracks cannot exceed the cap.
+fn timed_selection(durations: &[u32], target: u32, slots: usize) -> u64 {
+    let target = target.min(3600) as usize;
+    let mut reachable = vec![None; 2 * target + 1];
+    reachable[0] = Some(0u64);
+    for (i, &duration) in durations.iter().enumerate() {
+        let duration = duration as usize;
+        for sum in (duration..reachable.len()).rev() {
+            if let Some(previous) = reachable[sum - duration]
+                && (previous.count_ones() as usize) < slots
+                && reachable[sum].is_none_or(|old| old.count_ones() > previous.count_ones() + 1)
+            {
+                reachable[sum] = Some(previous | (1 << i));
+            }
+        }
+        if let Some(exact) = reachable[target] {
+            return exact;
+        }
+    }
+    reachable
+        .into_iter()
+        .enumerate()
+        .filter_map(|(sum, selection)| selection.map(|mask| (sum.abs_diff(target), mask)))
+        .min_by_key(|&(distance, _)| distance)
+        .unwrap()
+        .1
 }
 
 fn skip_rate(s: Stats) -> f64 {
@@ -262,6 +298,25 @@ pub fn plan_cancellable(
             (*slot, p)
         })
         .collect();
+    if let Some(target) = signals.target_s {
+        let free = locks.iter().fold(target, |s, (_, p)| {
+            s.saturating_sub(estimated_seconds(p.track.duration_s))
+        });
+        candidates.retain(|(row, _, _)| {
+            estimated_seconds(row.metadata.duration_s) <= free.saturating_mul(2)
+        });
+        candidates.truncate(64);
+        let durations: Vec<_> = candidates
+            .iter()
+            .map(|(row, _, _)| estimated_seconds(row.metadata.duration_s))
+            .collect();
+        let mut selected = timed_selection(&durations, free, n.min(20) - locks.len());
+        candidates.retain(|_| {
+            let keep = selected & 1 != 0;
+            selected >>= 1;
+            keep
+        });
+    }
     let len = n.min(20).min(candidates.len() + locks.len());
     let lock_count = locks.len();
     for (i, (slot, _)) in locks.iter_mut().enumerate() {

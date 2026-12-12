@@ -441,6 +441,25 @@ impl Queue {
         }
     }
 
+    /// Restore only the edited order. Keep the live ID allocator, radio arrivals and playback.
+    pub(crate) fn undo_edit(&mut self, before: QueueSnapshot) {
+        let known: HashSet<_> = before.items.iter().map(|i| &i.track.video_id).collect();
+        let fresh: Vec<_> = self
+            .items
+            .drain(..)
+            .filter(|i| {
+                i.suggested && i.entry >= before.next_entry && !known.contains(&i.track.video_id)
+            })
+            .collect();
+        self.items = before.items;
+        self.current = before.current;
+        self.unshuffled = before.unshuffled;
+        if let Some(order) = &mut self.unshuffled {
+            order.extend(fresh.iter().map(|i| i.entry));
+        }
+        self.items.extend(fresh);
+    }
+
     pub fn snapshot(&self, position_s: f64) -> QueueSnapshot {
         QueueSnapshot {
             version: SNAPSHOT_VERSION,

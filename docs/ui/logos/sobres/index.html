@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sillon · Logos monochromes</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:980px;color:var(--foreground,CanvasText);font:14px/1.4 var(--font-sans,"Segoe UI",sans-serif)}
+nav,fieldset,.tests,.word,.meta{display:flex;align-items:center}
+nav{justify-content:space-between;margin-bottom:12px;gap:6px}
+nav span,.meta,footer{font-size:12px;color:var(--muted-foreground,GrayText)}
+fieldset{padding:3px;margin:0;gap:1px;border:1px solid var(--border,#88909d55);border-radius:24px}
+button{color:inherit;cursor:pointer;background:transparent;border:0;padding:5px 14px;border-radius:20px;font:inherit;font-weight:550;font-size:13px}
+button[aria-pressed=true]{background:var(--foreground,CanvasText);color:var(--background,Canvas)}
+button:focus-visible{outline:2px solid var(--ring,Highlight);outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{margin:0;min-width:0}
+.sheet{border-radius:var(--radius,14px);background:#f2f2ef;color:#212a36;padding:16px;display:grid;grid-template-rows:auto 1fr auto}
+.art{display:grid;place-items:center;aspect-ratio:1.04}
+.art img{width:75%;display:block}
+.art img[alt^="Une onde"]{width:86%}
+.index{font:11px/1 var(--font-mono,monospace);opacity:.62;letter-spacing:.04em}
+.word{gap:4px;justify-content:center;letter-spacing:-.05em;font-size:21px;font-weight:600}
+.word img{width:27px;height:auto}
+.meta{justify-content:space-between;gap:4px;margin:13px 0 9px}
+strong{font-size:17px;font-weight:600;color:var(--foreground,CanvasText);letter-spacing:-.025em}
+.tests{background:#121925;height:60px;border-radius:var(--radius,10px);justify-content:space-evenly}
+.tests img,body.dark .sheet img{filter:brightness(0) invert(96%)}
+body.dark .sheet{background:#121925;color:#f2f2ef}
+body.dark .tests{background:#f2f2ef}
+body.dark .tests img{filter:none}
+footer{padding-top:10px}
+@media(max-width:540px){
+main{gap:7px}.sheet{padding:10px 6px}.art{aspect-ratio:.86}.art img{width:85%}.word img{width:20px}.word{font-size:16px;gap:2px}.index{padding-left:4px;font-size:10px}
+.meta{justify-content:center}.meta span{display:none}.meta strong{font-size:15px}.tests{height:48px}button{padding:5px 10px}nav span,footer{font-size:11px}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Apparence"><span>Fond des symboles</span><fieldset aria-label="Choisir le fond"><button type="button" aria-pressed="true" id="light">Clair</button><button type="button" aria-pressed="false" id="dark">Sombre</button></fieldset></nav>
+<main>
+<figure>
+<div class="sheet"><span class="index">01</span><div class="art"><img src="sillon-axe.png" alt="Une ouverture dans un disque plein."></div><div class="word">Sillon</div></div>
+<figcaption class="meta"><strong>Axe</strong><span>Le disque</span></figcaption>
+<div class="tests" role="img" aria-label="Axe à 16, 24 et 32 pixels"></div>
+</figure>
+<figure>
+<div class="sheet"><span class="index">02</span><div class="art"><img src="sillon-pli.png" alt="Le S de Sillon, aux extrémités droites."></div><div class="word">Sillon</div></div>
+<figcaption class="meta"><strong>Pli</strong><span>L’initiale</span></figcaption>
+<div class="tests" role="img" aria-label="Pli à 16, 24 et 32 pixels"></div>
+</figure>
+<figure>
+<div class="sheet"><span class="index">03</span><div class="art"><img src="sillon-onde.png" alt="Une onde interrompue en son centre."></div><div class="word">Sillon</div></div>
+<figcaption class="meta"><strong>Onde</strong><span>Le signal</span></figcaption>
+<div class="tests" role="img" aria-label="Onde à 16, 24 et 32 pixels"></div>
+</figure>
+</main>
+<footer>Taille des icônes de gauche à droite · 16, 24 et 32 px</footer>
+<script>
+for(const figure of document.querySelectorAll('figure')){
+  const mark=figure.querySelector('img')
+  function copy(size){
+    const small=mark.cloneNode()
+    small.alt=''
+    small.width=size
+    small.height=size
+    return small
+  }
+  figure.querySelector('.word').prepend(copy(27))
+  figure.querySelector('.tests').append(...[16,24,32].map(copy))
+}
+for(const button of document.querySelectorAll('button')){
+  button.onclick=()=>{
+    document.body.classList.toggle('dark',button.id==='dark')
+    for(const option of document.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button))
+  }
+}
+</script>
+</body>
+</html>

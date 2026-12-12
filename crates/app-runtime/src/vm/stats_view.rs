@@ -16,6 +16,14 @@ pub struct View {
     pub labels: [String; 3],
     pub maximum: String,
     pub summary: String,
+    pub recap: Option<Recap>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Recap {
+    pub title: String,
+    pub insight: String,
+    pub songs: Vec<String>,
 }
 
 pub fn time(seconds: f64) -> String {
@@ -46,11 +54,11 @@ impl View {
                 ..Default::default()
             };
         }
-        let p = &stats.periods[period];
+        let p = stats.period(period);
         let t = &p.totals;
         let share = |n: u64| (t.plays > 0).then(|| n as f64 / t.plays as f64);
         let unit = match period {
-            0 | 1 => "day",
+            0 | 1 | 4 | 5 => "day",
             2 => "week",
             _ => "month",
         };
@@ -60,7 +68,7 @@ impl View {
         let pooled = usize::from(p.pooled_months > 0);
         let units = n - pooled + p.pooled_months as usize;
         // Headline tiles (0..4) carry a caption; habit tiles (4..8) a meter.
-        let tiles = vec![
+        let mut tiles = vec![
             ("Listening time".into(), time(t.seconds)),
             (
                 (if t.plays == 1 { "Play" } else { "Plays" }).into(),
@@ -90,7 +98,7 @@ impl View {
                 t.repeats.to_string(),
             ),
         ];
-        let details = vec![
+        let mut details = vec![
             if units > 0 && t.seconds > 0. {
                 format!("{} a {unit} on average", time(t.seconds / units as f64))
             } else {
@@ -105,6 +113,26 @@ impl View {
             ),
             format!("Longest {}", quantity(stats.longest_streak, "day", "days")),
         ];
+        let recap = p.month.map(|month| {
+            let days = p.buckets.iter().filter(|b| b.seconds > 0.).count();
+            tiles[3] = ("Listening days".into(), days.to_string());
+            details[3] = format!("Out of {n} {}", if n == 1 { "day" } else { "days" });
+            let insight = match (p.tracks.first(), p.artists.first()) {
+                (Some(song), Some(artist)) => format!(
+                    "Your top artist was {} ({}). Your most played song was {} ({}).",
+                    if artist.name.is_empty() { "Unknown artist" } else { &artist.name },
+                    quantity(artist.count.plays, "play", "plays"),
+                    song.track.title,
+                    quantity(song.count.plays, "play", "plays")
+                ),
+                _ => "No qualifying plays in this period. Finish a song or listen for at least 30 seconds to count a play.".into(),
+            };
+            Recap {
+                title: format!("Your {} recap{}", month.month_label(), if period == 4 { " so far" } else { "" }),
+                insight,
+                songs: p.tracks.iter().map(|t| t.track.video_id.clone()).collect(),
+            }
+        });
         let mut meters = vec![None; 4];
         meters.extend(
             [
@@ -174,6 +202,7 @@ impl View {
             labels,
             maximum: time(maximum),
             summary,
+            recap,
         }
     }
 }
@@ -247,6 +276,16 @@ mod tests {
         );
         assert!(view.labels[0].ends_with("2025"));
         assert!(view.summary.contains("Wed 31 Dec 2025: <1 min"));
+        let december = View::from_stats(&stats, 5, true);
+        assert_eq!(december.bars.len(), 31);
+        let recap = december.recap.unwrap();
+        assert_eq!(recap.title, "Your Dec 2025 recap");
+        assert!(recap.insight.contains("Artist (1 play)"));
+        assert_eq!(recap.songs, ["a"]);
+        let january = View::from_stats(&stats, 4, true);
+        assert_eq!(january.bars.len(), 1);
+        assert!(january.recap.unwrap().songs.is_empty());
+        assert!(view.recap.is_none());
         // The streak is not tied to the period, so every range shows it.
         for period in 0..4 {
             let view = View::from_stats(&stats, period, true);
@@ -254,6 +293,53 @@ mod tests {
             assert_eq!(view.details[3], "Longest 1 day");
         }
     }
+    #[test]
+    fn recaps_use_local_leap_month_boundaries_and_keep_first_listens_global() {
+        struct Local;
+        impl LocalCalendar for Local {
+            fn date(&self, t: i64) -> CivilDate {
+                CivilDate::from_ordinal((t + 3600).div_euclid(86400))
+            }
+        }
+        let march = CivilDate {
+            year: 2024,
+            month: 3,
+            day: 1,
+        }
+        .ordinal()
+            * 86400
+            - 3600;
+        let record = |id, started_at| Record {
+            video_id: id,
+            title: id,
+            artist: "Artist",
+            artist_id: None,
+            album: None,
+            duration_s: None,
+            started_at,
+            played_s: 30.,
+            outcome: "completed",
+        };
+        let stats = aggregate(
+            [
+                record("outside", march - 29 * 86400 - 1),
+                record("first", march - 29 * 86400),
+                record("last", march - 2),
+                record("first", march - 1),
+                record("first", march),
+            ],
+            &Local,
+            march,
+        );
+        assert_eq!(stats.recaps[1].buckets.len(), 29);
+        assert_eq!(stats.recaps[1].totals.plays, 3);
+        assert_eq!(stats.periods[1].totals.plays, 4);
+        assert_eq!(stats.recaps[0].totals.repeats, 1);
+        let feb = View::from_stats(&stats, 5, false);
+        assert_eq!(feb.tiles[3], ("Listening days".into(), "2".into()));
+        assert_eq!(feb.recap.unwrap().songs, ["first", "last"]);
+    }
+
     #[test]
     fn each_range_counts_only_its_plays_and_meters_follow_rates() {
         struct Utc;

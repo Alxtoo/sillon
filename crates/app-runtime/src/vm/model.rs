@@ -62,6 +62,11 @@ pub enum UiCommand {
     Next,
     Previous,
     Seek(f64),
+    SeekEntry {
+        epoch: u64,
+        entry: u64,
+        seconds: f64,
+    },
     /// Never unmutes by itself (docs/local-apis.md §2).
     Volume(f64),
     /// One admission for a level and/or the player's real mute, applied together. The app's
@@ -76,6 +81,16 @@ pub enum UiCommand {
     /// on the chosen state instead of cycling past it.
     SetShuffle(bool),
     SetRepeat(ytm_player::Repeat),
+    SetSleepTimer(ytm_player::SleepTimer),
+    SetTrackFade(bool),
+    UndoQueueEdit {
+        epoch: u64,
+        token: u64,
+    },
+    ResumeSession {
+        epoch: u64,
+        token: u64,
+    },
     LikeCurrent,
     ToggleQueue,
     QueueJump(usize, u64),
@@ -1749,12 +1764,51 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                 self.user_player_command(Command::Seek(secs))
             }
             UiCommand::Seek(_) => {}
+            UiCommand::SeekEntry {
+                epoch,
+                entry,
+                seconds,
+            } => {
+                let now = self.playing.now();
+                if self.epoch == epoch
+                    && !self.busy_account
+                    && self.playback_fence == PlaybackFence::Ready
+                    && now.entry == Some(entry)
+                    && !now.loading
+                    && (0.0..now.duration).contains(&seconds)
+                {
+                    self.user_player_command(Command::SeekEntry { entry, seconds });
+                }
+            }
             UiCommand::Volume(v) => self.set_volume(Some(v), None),
             UiCommand::SetVolume { level, muted } => self.set_volume(level, muted),
             UiCommand::ToggleShuffle => self.user_player_command(Command::ToggleShuffle),
             UiCommand::CycleRepeat => self.user_player_command(Command::CycleRepeat),
             UiCommand::SetShuffle(on) => self.user_player_command(Command::SetShuffle(on)),
             UiCommand::SetRepeat(repeat) => self.user_player_command(Command::SetRepeat(repeat)),
+            UiCommand::SetSleepTimer(timer) => self.player.send(Command::SetSleepTimer(timer)),
+            UiCommand::SetTrackFade(on) => self.player.send(Command::SetTrackFade(on)),
+            UiCommand::UndoQueueEdit { epoch, token } => {
+                if self.epoch == epoch
+                    && !self.busy_account
+                    && self.playback_fence == PlaybackFence::Ready
+                    && self.playing.now().queue_undo == Some(token)
+                {
+                    self.player.send(Command::UndoQueueEdit(token));
+                }
+            }
+            UiCommand::ResumeSession { epoch, token } => {
+                let now = self.playing.now();
+                if self.epoch == epoch
+                    && !self.busy_account
+                    && self.playback_fence == PlaybackFence::Ready
+                    && !now.playing
+                    && !now.loading
+                    && now.resume.is_some_and(|(id, _)| id == token)
+                {
+                    self.player.send(Command::ResumeSession(token));
+                }
+            }
             UiCommand::LikeCurrent => {
                 if let Some(track) = self.playing.current_track().cloned() {
                     self.toggle_like(&track.video_id);
@@ -2748,6 +2802,7 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
     }
 
     fn begin_account_change(&mut self) {
+        self.player.send(Command::ResetPlaybackOptions);
         // Fence before health/scope changes: spawned work captures the new epoch, old work stays stale.
         self.epoch += 1;
         self.playback_fence = if self.ui.fences_playback_metadata() {
@@ -3029,7 +3084,10 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                 self.playback_events = Some(snapshot.events);
                 self.playing
                     .apply(&PlaybackEvent::QueueChanged(snapshot.queue), &self.likes);
-                if self.playing.current_track() != snapshot.track.as_ref().map(|item| &item.track) {
+                if self.playing.now().entry != snapshot.track.as_ref().map(|item| item.entry)
+                    || self.playing.current_track()
+                        != snapshot.track.as_ref().map(|item| &item.track)
+                {
                     self.playing
                         .apply(&PlaybackEvent::TrackChanged(snapshot.track), &self.likes);
                     if let Some(track) = self.playing.current_track() {
@@ -3829,7 +3887,8 @@ pub mod tests {
             m.internal(Internal::SignedIn(Ok(())));
             let _ = release.send(());
             tokio::task::yield_now().await;
-            assert!(m.player.commands.lock().unwrap().is_empty());
+            // Only the account reset may reach the player, never the stale collection.
+            assert_eq!(*m.player.commands.lock().unwrap(), ["ResetPlaybackOptions"]);
             assert!(!m.browse.calls().contains(&"more:never".into()));
 
             collection_first(&m);
@@ -3848,7 +3907,10 @@ pub mod tests {
             .unwrap();
             m.internal(Internal::SignedIn(Ok(())));
             m.internal(done);
-            assert!(m.player.commands.lock().unwrap().is_empty());
+            assert_eq!(
+                *m.player.commands.lock().unwrap(),
+                ["ResetPlaybackOptions", "ResetPlaybackOptions"]
+            );
         }
 
         #[tokio::test]
@@ -6164,6 +6226,100 @@ pub mod tests {
         assert_eq!(m.settings.volume, 100.);
         m.command(UiCommand::Shortcut(Action::VolumeUp));
         assert_eq!(m.settings.volume, 100.);
+    }
+
+    #[tokio::test]
+    async fn lyric_seek_requires_current_epoch_entry_and_ready_playback() {
+        let (mut m, _tx) = model_for_test();
+        m.epoch = 7;
+        m.playback(PlaybackEvent::TrackChanged(Some(ytm_player::QueueItem {
+            entry: 11,
+            track: track("aaaaaaaaaaa"),
+            suggested: false,
+            dj: false,
+        })));
+        let seek = |epoch, entry, seconds| UiCommand::SeekEntry {
+            epoch,
+            entry,
+            seconds,
+        };
+        m.command(seek(6, 11, 42.));
+        m.command(seek(7, 10, 42.));
+        for seconds in [f64::NAN, f64::INFINITY, -1., 100.] {
+            m.command(seek(7, 11, seconds));
+        }
+        m.playback(PlaybackEvent::State(ytm_player::PlaybackStatus::Loading));
+        m.command(seek(7, 11, 42.));
+        m.playback(PlaybackEvent::State(ytm_player::PlaybackStatus::Paused));
+        m.busy_account = true;
+        m.command(seek(7, 11, 42.));
+        m.busy_account = false;
+        m.playback_fence = PlaybackFence::Fenced;
+        m.command(seek(7, 11, 42.));
+        assert!(m.player.commands.lock().unwrap().is_empty());
+        m.playback_fence = PlaybackFence::Ready;
+        m.command(seek(7, 11, 42.));
+        assert_eq!(
+            *m.player.commands.lock().unwrap(),
+            ["SeekEntry { entry: 11, seconds: 42.0 }"]
+        );
+    }
+
+    #[tokio::test]
+    async fn session_actions_reject_stale_epochs_tokens_and_playing_resume() {
+        let (mut m, _tx) = model_for_test();
+        let epoch = m.epoch;
+        m.playback(PlaybackEvent::PlaybackOptions {
+            sleep: Default::default(),
+            fade: false,
+            undo: Some(5),
+            resume: Some((9, 17.)),
+        });
+        m.command(UiCommand::UndoQueueEdit { epoch, token: 4 });
+        m.command(UiCommand::ResumeSession { epoch, token: 8 });
+        m.command(UiCommand::UndoQueueEdit { epoch, token: 5 });
+        m.command(UiCommand::ResumeSession { epoch, token: 9 });
+        m.playback(PlaybackEvent::State(ytm_player::PlaybackStatus::Playing));
+        m.command(UiCommand::ResumeSession { epoch, token: 9 });
+        m.playback(PlaybackEvent::State(ytm_player::PlaybackStatus::Paused));
+        m.begin_account_change();
+        m.command(UiCommand::UndoQueueEdit { epoch, token: 5 });
+        m.command(UiCommand::ResumeSession { epoch, token: 9 });
+        assert_eq!(
+            *m.player.commands.lock().unwrap(),
+            [
+                "UndoQueueEdit(5)",
+                "ResumeSession(9)",
+                "ResetPlaybackOptions"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn session_playback_options_follow_the_controller_and_reset_on_account_change() {
+        use ytm_player::SleepTimer;
+        let (mut m, _tx) = model_for_test();
+        let volume = m.settings.volume;
+        m.command(UiCommand::SetSleepTimer(SleepTimer::Minutes(15)));
+        m.command(UiCommand::SetTrackFade(true));
+        m.playback(PlaybackEvent::PlaybackOptions {
+            sleep: SleepTimer::Minutes(15),
+            fade: true,
+            undo: None,
+            resume: None,
+        });
+        assert_eq!(m.playing.now().sleep, SleepTimer::Minutes(15));
+        assert!(m.playing.now().track_fade);
+        m.begin_account_change();
+        assert_eq!(m.settings.volume, volume);
+        assert_eq!(
+            *m.player.commands.lock().unwrap(),
+            [
+                "SetSleepTimer(Minutes(15))",
+                "SetTrackFade(true)",
+                "ResetPlaybackOptions"
+            ]
+        );
     }
 
     #[tokio::test]

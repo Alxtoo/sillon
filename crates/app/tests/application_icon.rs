@@ -35,7 +35,10 @@ fn ico_directory_contains_all_sizes_and_valid_payloads() {
             };
             assert_eq!(pixel(0, 0)[3], 0);
             assert_eq!(pixel(size - 1, size - 1)[3], 0);
-            assert_eq!(pixel(size / 2, size / 2), &[0x0F, 0x13, 0x16, 0xFF]);
+            assert_eq!(pixel(size / 2, size / 2)[3], 0);
+            assert_eq!(pixel(size / 2, size / 5), &[0x38, 0x2B, 0x22, 0xFF]);
+            // The narrow opening at two o'clock must survive small-size antialiasing.
+            assert!(pixel(3 * size / 4, 11 * size / 32)[3] < 128);
             let mask = &payload[40 + size * size * 4..];
             assert_ne!(mask[(size - 1) * mask_stride] & 0x80, 0);
         }
@@ -45,7 +48,7 @@ fn ico_directory_contains_all_sizes_and_valid_payloads() {
 }
 
 #[test]
-fn icon_is_a_brass_disc_with_a_dark_triangle_and_clear_corners() {
+fn axe_disc_has_clear_corners_a_central_hole_and_a_radial_slit() {
     let image = image::load_from_memory(include_bytes!("../assets/app-256.png"))
         .unwrap()
         .resize_exact(32, 32, image::imageops::FilterType::Triangle)
@@ -58,9 +61,11 @@ fn icon_is_a_brass_disc_with_a_dark_triangle_and_clear_corners() {
     assert_eq!(px(0, 31)[3], 0);
     assert_eq!(px(31, 0)[3], 0);
     assert_eq!(px(31, 31)[3], 0);
-    // Sample the flat brass annulus outside the anti-aliased groove.
-    assert_eq!(px(16, 2), &[0xE0, 0xA8, 0x4F, 0xFF]);
-    assert_eq!(&px(16, 16)[..3], &[0x16, 0x13, 0x0F]);
+    assert_eq!(px(16, 6), &[0x22, 0x2B, 0x38, 0xFF]);
+    assert_eq!(px(16, 16)[3], 0);
+    assert!(px(24, 11)[3] < 128);
+    assert_eq!(px(24, 7)[3], 255);
+    assert_eq!(px(24, 15)[3], 255);
     assert!(
         rgba.as_chunks::<4>()
             .0

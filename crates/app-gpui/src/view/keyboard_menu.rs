@@ -830,10 +830,11 @@ mod r4_uia_focus_fallback {
                     .map(|_| QueueRowView {
                         title: "UIA focus duplicate".into(),
                         subtitle: String::new(),
-                        duration: String::new(),
+                        duration_s: None,
                         thumbnail: None,
                         current: false,
                         suggested: false,
+                        dj: false,
                     })
                     .collect();
                 s.queue_identity(s.account_epoch, 1, ids);
@@ -940,10 +941,11 @@ mod r4_geometry {
                                         .map(|_| QueueRowView {
                                             title: "duplicate".into(),
                                             subtitle: String::new(),
-                                            duration: String::new(),
+                                            duration_s: None,
                                             thumbnail: None,
                                             current: false,
                                             suggested: false,
+                                            dj: false,
                                         })
                                         .collect(),
                                 },
@@ -1065,10 +1067,11 @@ mod r4_geometry {
                                 .map(|_| QueueRowView {
                                     title: "duplicate".into(),
                                     subtitle: String::new(),
-                                    duration: String::new(),
+                                    duration_s: None,
                                     thumbnail: None,
                                     current: false,
                                     suggested: false,
+                                    dj: false,
                                 })
                                 .collect(),
                         },
@@ -1204,10 +1207,11 @@ mod r6_geometry {
                                                 .map(|_| QueueRowView {
                                                     title: "duplicate".into(),
                                                     subtitle: String::new(),
-                                                    duration: String::new(),
+                                                    duration_s: None,
                                                     thumbnail: None,
                                                     current: false,
                                                     suggested: false,
+                                                    dj: false,
                                                 })
                                                 .collect(),
                                         },

@@ -1,8 +1,9 @@
 use super::*;
 use crate::smart_dj::{Request, ResultView};
 use std::sync::atomic::{AtomicBool, Ordering};
-use ytm_core::dj::{Knobs, Planned, Skipped};
+use ytm_core::dj::{Knobs, Planned, Skipped, UNKNOWN_DURATION_S, estimated_seconds};
 type Scope = (Option<u64>, String);
+pub const DURATIONS: [usize; 5] = [0, 15, 30, 45, 60];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct View {
@@ -12,6 +13,9 @@ pub struct View {
     pub error: bool,
     pub needs_index: bool,
     pub play_now: bool,
+    pub minutes: usize,
+    pub estimate: String,
+    pub can_start: bool,
     pub status: String,
     pub note: String,
     pub knobs: Knobs,
@@ -26,6 +30,8 @@ pub struct View {
 pub(super) struct State {
     pub(super) scope: Option<Scope>,
     pub on: bool,
+    minutes: usize,
+    finite_queued: bool,
     generation: u64,
     revision: u64,
     rendered: Option<View>,
@@ -170,6 +176,20 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                 self.ui.send(UiUpdate::RevealHistorySettings);
                 return;
             }
+            "duration" => {
+                if !DURATIONS.contains(&value)
+                    || self.dj.minutes == value
+                    || self.dj.pending.is_some()
+                {
+                    return;
+                }
+                self.dj_cancel();
+                self.dj.minutes = value;
+                self.dj.play_now_due = false;
+                self.dj.preview.clear();
+                self.dj.preview_due = true;
+                self.dj.topup_due = self.dj.on && value == 0;
+            }
             "play-now" => {
                 if !self.dj.on
                     || !self.dj.built
@@ -177,23 +197,32 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                     || self.dj.task.is_some()
                     || self.dj.pending.is_some()
                     || self.dj_non_dj_upcoming() == 0
+                    || (self.dj.minutes != 0 && !self.dj_can_take_over())
                 {
                     return;
                 }
                 self.dj_cancel();
                 self.dj.append_rejections = 0;
-                self.dj.play_now_due = true;
+                if self.dj.minutes == 0 {
+                    self.dj.play_now_due = true;
+                } else {
+                    self.dj_append_preview(true);
+                }
             }
             "toggle" => {
-                if !self.dj.on && (!self.dj.built || self.dj.scope.is_none()) {
+                if !self.dj.on && !self.dj_can_launch() {
                     return;
                 }
                 self.dj.connected = true;
                 self.dj.on = !self.dj.on;
                 self.dj.play_now_due = false;
                 self.dj_cancel();
-                self.dj.topup_due = self.dj.on;
-                self.dj.preview_due = self.dj.preview.is_empty();
+                self.dj.topup_due = self.dj.on && self.dj.minutes == 0;
+                if self.dj.on && self.dj.minutes != 0 {
+                    self.dj_append_preview(false);
+                } else {
+                    self.dj.preview_due = self.dj.preview.is_empty();
+                }
             }
             "lock" => {
                 if self.dj.task.is_some() || self.dj.pending.is_some() {
@@ -230,16 +259,15 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                     || self.dj.scope.is_none()
                     || self.dj.task.is_some()
                     || self.dj.pending.is_some()
+                    || (self.dj.minutes != 0
+                        && (self.dj.preview.is_empty() || self.dj.error.is_some()))
                 {
                     return;
                 }
                 self.dj.connected = true;
                 self.dj_cancel();
-                let tracks = self.dj.preview.iter().map(|p| p.track.clone()).collect();
                 self.dj.play_now_due = false;
-                self.dj_append(tracks, true, false);
-                // Keep the visible preview and its locks until a correlated outcome arrives.
-                self.dj.preview_due = false;
+                self.dj_append_preview(false);
             }
             "refresh" | "retry" => {
                 self.dj_cancel();
@@ -318,6 +346,9 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
             }
             _ => return,
         }
+        if self.dj.preview_due {
+            self.dj.finite_queued = false;
+        }
         self.dj.error = None;
         self.dj_drive();
         self.dj_render();
@@ -337,11 +368,45 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
         self.dj_save_source();
         self.save_settings_now();
         self.dj_cancel();
+        self.dj.finite_queued = false;
         self.dj.preview_due = true;
         self.dj.topup_due = self.dj.on;
         self.dj.error = None;
         self.dj_drive();
         self.dj_render();
+    }
+    fn dj_can_launch(&self) -> bool {
+        self.dj.built
+            && self.dj.scope.is_some()
+            && (self.dj.minutes == 0
+                || (self.dj.task.is_none()
+                    && self.dj.pending.is_none()
+                    && self.dj.error.is_none()
+                    && (!self.dj.preview.is_empty() || self.dj_queued_tracks().next().is_some())))
+    }
+    fn dj_queued_tracks(&self) -> impl Iterator<Item = &ytm_core::models::Track> {
+        self.dj
+            .queue
+            .iter()
+            .flat_map(|q| q.items.iter().skip(q.current.unwrap_or(0)))
+            .filter(|item| item.dj)
+            .map(|item| &item.track)
+    }
+    fn dj_can_take_over(&self) -> bool {
+        self.dj_can_launch()
+            && (!self.dj.preview.is_empty()
+                || self.dj.queue.as_ref().is_some_and(|q| {
+                    q.items
+                        .iter()
+                        .skip(q.current.map_or(0, |i| i + 1))
+                        .any(|item| item.dj)
+                }))
+    }
+    fn dj_append_preview(&mut self, play_now: bool) {
+        let tracks = self.dj.preview.iter().map(|p| p.track.clone()).collect();
+        self.dj_append(tracks, true, play_now);
+        // Keep the visible preview and its locks until a correlated outcome arrives.
+        self.dj.preview_due = false;
     }
     fn dj_append(&mut self, tracks: Vec<ytm_core::models::Track>, accepting: bool, play_now: bool) {
         self.dj.next_request = self.dj.next_request.wrapping_add(1);
@@ -354,7 +419,11 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
             accepting,
             play_now,
         ));
-        let (expected, current) = self.dj_queue_identity();
+        let (expected, mut current) = self.dj_queue_identity();
+        // SetDj(true) starts the first idle queue item before processing this launch.
+        if self.dj.on && self.dj.minutes != 0 && current.is_none() && !expected.is_empty() {
+            current = Some(0);
+        }
         self.player.send(Command::AppendDj {
             request_id,
             play_now,
@@ -421,6 +490,7 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                     return false;
                 }
                 if *accepted && *accepting {
+                    self.dj.finite_queued = self.dj.minutes != 0;
                     self.dj.locked.clear();
                     self.dj.preview.clear();
                 }
@@ -429,6 +499,9 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
                     self.toast("Queue replaced");
                 }
                 self.dj.pending = None;
+                if !accepted && self.dj.minutes != 0 {
+                    self.toast("The queue changed. Review the timed mix and try again.");
+                }
                 self.dj.queue = Some(queue.clone());
                 self.dj_release_queued();
                 self.dj.preview_due = self.page.route == Route::SmartDj;
@@ -535,6 +608,13 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
         let Some(scope) = self.dj.scope.clone() else {
             return;
         };
+        if self.dj.minutes != 0 {
+            self.dj.topup_due = false;
+            self.dj.play_now_due = false;
+            if self.dj.finite_queued {
+                self.dj.preview_due = false;
+            }
+        }
         let play_now = self.dj.on
             && self.dj.play_now_due
             && self.dj.append_rejections < 3
@@ -599,6 +679,12 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
             excluded,
             locked,
             n: if topup { 10 } else { 20 },
+            target_s: (self.dj.minutes != 0).then(|| {
+                self.dj_queued_tracks()
+                    .fold(self.dj.minutes as u32 * 60, |s, track| {
+                        s.saturating_sub(estimated_seconds(track.duration_s))
+                    })
+            }),
             history_enabled: self.settings.listening_history,
             cancel: self.dj.cancel.clone(),
         };
@@ -768,7 +854,11 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
         } else {
             "Listening history improves picks. ".into()
         };
-        if self.dj.built && self.dj.task.is_none() && self.dj.preview.len() < 20 {
+        if self.dj.minutes == 0
+            && self.dj.built
+            && self.dj.task.is_none()
+            && self.dj.preview.len() < 20
+        {
             let n = self.dj.preview.len();
             let prefix = if self.dj.locks_moved {
                 "Some locked songs moved up — only"
@@ -799,13 +889,56 @@ impl<B: BrowsePort, P: PlayerPort, A: AccountPort, U: UiSink> AppModel<B, P, A, 
             }
         }
         note.push_str("Shuffle keeps your songs ahead of DJ picks. Stopping keeps queued songs.");
+        let estimate = if self.dj.minutes == 0
+            || !self.dj.built
+            || self.dj.task.is_some()
+            || self.dj.error.is_some()
+        {
+            String::new()
+        } else {
+            let queued = self.dj_queued_tracks().count();
+            let mut unknown = 0;
+            let total: u64 = self
+                .dj_queued_tracks()
+                .chain(self.dj.preview.iter().map(|p| &p.track))
+                .map(|track| {
+                    if track.duration_s.unwrap_or_default() == 0 {
+                        unknown += 1;
+                    }
+                    u64::from(estimated_seconds(track.duration_s))
+                })
+                .sum();
+            let mut text = format!(
+                "Estimated {} min {} sec · {} min target · {queued} already in the DJ queue. Whole songs only. No automatic refills.",
+                total / 60,
+                total % 60,
+                self.dj.minutes
+            );
+            if unknown > 0 {
+                text.push_str(&format!(
+                    " Using {} min per song with unknown length ({unknown}).",
+                    UNKNOWN_DURATION_S / 60
+                ));
+            }
+            if self.dj.finite_queued {
+                text.push_str(" Refresh to plan more.");
+            } else if self.dj.locks_moved {
+                text.push_str(" Some locked songs moved up.");
+            }
+            text
+        };
         let mut view = View {
             on: self.dj.on,
             ready: self.dj.built && self.dj.scope.is_some(),
             busy: self.dj.task.is_some() || self.dj.pending.is_some(),
             error: self.dj.error.is_some(),
             needs_index,
-            play_now: self.dj.on && upcoming > 0,
+            play_now: self.dj.on
+                && upcoming > 0
+                && (self.dj.minutes == 0 || self.dj_can_take_over()),
+            minutes: self.dj.minutes,
+            estimate,
+            can_start: self.dj_can_launch(),
             status,
             note,
             knobs: self.settings.dj.clone(),

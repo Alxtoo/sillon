@@ -8,6 +8,11 @@ use crate::vm::rows::duration_text;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NowPlayingView {
+    pub entry: Option<u64>,
+    pub sleep: ytm_player::SleepTimer,
+    pub track_fade: bool,
+    pub queue_undo: Option<u64>,
+    pub resume: Option<(u64, f64)>,
     pub has_track: bool,
     pub video_id: String,
     pub title: String,
@@ -32,6 +37,11 @@ pub struct NowPlayingView {
 impl Default for NowPlayingView {
     fn default() -> Self {
         Self {
+            entry: None,
+            sleep: Default::default(),
+            track_fade: false,
+            queue_undo: None,
+            resume: None,
             has_track: false,
             video_id: String::new(),
             title: String::new(),
@@ -58,10 +68,11 @@ impl Default for NowPlayingView {
 pub struct QueueRowView {
     pub title: String,
     pub subtitle: String,
-    pub duration: String,
+    pub duration_s: Option<u32>,
     pub thumbnail: Option<String>,
     pub current: bool,
     pub suggested: bool,
+    pub dj: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,7 +121,20 @@ impl PlayerState {
 
     pub fn apply(&mut self, event: &PlaybackEvent, likes: &LikeIndex) -> Change {
         match event {
+            PlaybackEvent::PlaybackOptions {
+                sleep,
+                fade,
+                undo,
+                resume,
+            } => {
+                self.now.sleep = *sleep;
+                self.now.track_fade = *fade;
+                self.now.queue_undo = *undo;
+                self.now.resume = *resume;
+                Change::Now
+            }
             PlaybackEvent::TrackChanged(Some(item)) => {
+                self.now.entry = Some(item.entry);
                 let t = &item.track;
                 self.now.has_track = true;
                 self.now.source = if item.dj {
@@ -145,6 +169,8 @@ impl PlayerState {
                     self.now.muted,
                 );
                 self.now = NowPlayingView {
+                    sleep: self.now.sleep,
+                    track_fade: self.now.track_fade,
                     shuffle: keep.0,
                     repeat: keep.1,
                     volume: keep.2,
@@ -155,6 +181,9 @@ impl PlayerState {
                 Change::Now
             }
             PlaybackEvent::State(status) => {
+                if *status == PlaybackStatus::Stopped {
+                    self.now.entry = None;
+                }
                 self.now.playing = *status == PlaybackStatus::Playing;
                 self.now.loading =
                     matches!(status, PlaybackStatus::Loading | PlaybackStatus::Buffering);
@@ -211,10 +240,11 @@ impl PlayerState {
             .map(|(i, item)| QueueRowView {
                 title: item.track.title.clone(),
                 subtitle: item.track.artist_line(),
-                duration: duration_text(item.track.duration_s),
+                duration_s: item.track.duration_s,
                 thumbnail: item.track.thumbnail.clone(),
                 current: q.current == Some(i),
                 suggested: item.suggested,
+                dj: item.dj,
             })
             .collect()
     }
@@ -394,7 +424,8 @@ mod tests {
         assert!(p.now().shuffle && p.now().repeat == Repeat::All);
         let rows = p.queue_rows();
         assert_eq!(rows.len(), 1);
-        assert!(!rows[0].current && rows[0].suggested && rows[0].duration == "3:20");
+        assert!(!rows[0].current && rows[0].suggested);
+        assert_eq!(duration_text(rows[0].duration_s), "3:20");
         assert_eq!(p.entry_at(0), Some(3));
         assert_eq!(p.queue_index(0), Some(2));
         assert_eq!(p.entry_at(9), None);

@@ -1,5 +1,6 @@
 use super::*;
 use gpui_kit::component::Icon;
+use ytm_app_runtime::vm::{filter, nav::Route};
 
 pub(super) const GAP: f32 = 24.;
 // Keep focus and the scroll anchor when the provider supplies the Liked songs card.
@@ -39,6 +40,9 @@ impl View {
     pub(super) fn library_header(&self, cx: &mut Context<Self>) -> Div {
         let t = &self.tokens;
         let page = self.page.as_ref().unwrap();
+        let PageKind::Library(tab) = page.kind else {
+            unreachable!("Library header requires a Library page");
+        };
         let generation = page.generation;
         let failed = self.failed.is_some();
         let mut heading = div().flex().items_center().gap_2().child(
@@ -55,6 +59,32 @@ impl View {
         );
         if !self.filter.label.is_empty() || self.organisation.visible {
             let expanded = self.library_tools_open;
+            let label = filter::label(&Route::Library(tab));
+            let active = !label.is_empty()
+                && self.filter.label == label
+                && if tab == LibraryTab::Playlists {
+                    self.organisation.visible && self.organisation.active
+                } else {
+                    !self.filter_input.read(cx).value().trim().is_empty()
+                };
+            let summary = (!expanded && active).then(|| {
+                if self.filter.status.is_empty() {
+                    "Filter active".to_owned()
+                } else {
+                    format!("Filter active · {}", self.filter.status)
+                }
+            });
+            if let Some(text) = &summary {
+                heading = heading.child(
+                    settings::text("library-filter-summary", text.clone())
+                        .test_support()
+                        .min_w_0()
+                        .max_w(relative(0.5))
+                        .truncate()
+                        .text_size(px(t.caption))
+                        .text_color(t.secondary),
+                );
+            }
             let entity = cx.entity().downgrade();
             let toggle = IconButton::element(
                 "library-tools",
@@ -62,7 +92,11 @@ impl View {
                 "Library filters and tools",
             )
             .size(px(40.))
+            .flex_shrink_0()
             .selected(expanded)
+            .when_some(summary, |b, summary| {
+                b.tooltip(format!("Library filters and tools · {summary}"))
+            })
             .on_click(cx.listener(move |s, _, _, cx| {
                 s.library_tools_open = !expanded;
                 cx.notify();
@@ -209,6 +243,7 @@ mod tests {
     use crate::view::{
         regressions::{full_key, setup},
         search_actions::tests::page,
+        settings::tests::click,
     };
     use core::prelude::v1::test;
     use gpui_kit::base::test_support::find;
@@ -243,6 +278,128 @@ mod tests {
             },
         ];
         p
+    }
+
+    fn assert_tools(cx: &mut VisualTestContext, expanded: bool, summary: Option<&str>) {
+        cx.update(|w, _| {
+            let node = find(w, &[], &"library-tools".into()).unwrap();
+            assert_eq!(node.label(), Some("Library filters and tools"));
+            assert_eq!(node.expanded(), Some(expanded));
+            let note = find(w, &[], &"library-filter-summary".into());
+            assert_eq!(note.as_ref().and_then(|n| n.label()), summary);
+            if let Some(note) = note {
+                assert!(note.bounds().size.width > px(0.));
+                assert!(note.bounds().right() <= node.bounds().left());
+            }
+        });
+    }
+
+    #[gpui_kit::test]
+    fn collapsed_playlist_tools_show_tag_filter_and_keep_clear_accessible(cx: &mut TestAppContext) {
+        let (v, cx, commands, _rt) = setup(cx);
+        cx.simulate_resize(size(px(900.), px(820.)));
+        let update_filter = |cx: &mut VisualTestContext, active, status: &str| {
+            cx.update(|_, cx| {
+                v.update(cx, |s, cx| {
+                    s.apply(
+                        UiUpdate::Organisation(organisation::View {
+                            visible: true,
+                            enabled: true,
+                            active,
+                            sort: 1,
+                            chips: vec![organisation::Chip {
+                                id: "calm".into(),
+                                text: "Calm".into(),
+                                selected: active,
+                                ..Default::default()
+                            }],
+                            ..Default::default()
+                        }),
+                        cx,
+                    );
+                    s.apply(
+                        UiUpdate::Filter(filter::View {
+                            visit: 41,
+                            label: filter::label(&Route::Library(LibraryTab::Playlists)),
+                            status: status.into(),
+                            ..Default::default()
+                        }),
+                        cx,
+                    );
+                })
+            });
+        };
+        update_filter(cx, false, "8 playlists loaded so far");
+        cx.update(|_, cx| v.update(cx, |s, cx| s.apply(UiUpdate::Page(playlists()), cx)));
+        assert_tools(cx, false, None);
+
+        update_filter(cx, true, "2 of 8 playlists");
+        assert_tools(cx, false, Some("Filter active · 2 of 8 playlists"));
+        cx.update(|w, _| assert!(find(w, &[], &"org-clear".into()).is_none()));
+        click(cx, "library-tools");
+        assert_tools(cx, true, None);
+        while commands.pop().is_some() {}
+        click(cx, "org-clear");
+        assert_eq!(
+            commands.pop(),
+            Some(UiCommand::Organisation(
+                "clear-filter".into(),
+                String::new(),
+                String::new(),
+                41,
+            ))
+        );
+        update_filter(cx, false, "");
+        click(cx, "library-tools");
+        assert_tools(cx, false, None);
+    }
+
+    #[gpui_kit::test]
+    fn collapsed_song_filters_stay_with_their_library_tab(cx: &mut TestAppContext) {
+        let (v, cx, _commands, _rt) = setup(cx);
+        cx.simulate_resize(size(px(900.), px(820.)));
+        let show_tab = |cx: &mut VisualTestContext, visit, tab| {
+            let mut p = page(visit, visit, &[]);
+            p.kind = PageKind::Library(tab);
+            cx.update(|_, cx| v.update(cx, |s, cx| s.apply(UiUpdate::Page(p), cx)));
+        };
+        for (visit, tab) in [(1, LibraryTab::Songs), (2, LibraryTab::Liked)] {
+            show_tab(cx, visit, tab);
+            if tab == LibraryTab::Liked {
+                assert_tools(cx, false, None);
+            }
+            cx.update(|w, cx| {
+                v.update(cx, |s, cx| {
+                    s.filter_input.update(cx, |i, cx| i.set_value("  ", w, cx));
+                    s.apply(
+                        UiUpdate::Filter(filter::View {
+                            visit,
+                            label: filter::label(&Route::Library(tab)),
+                            status: "Showing matches from the first 8 songs".into(),
+                            ..Default::default()
+                        }),
+                        cx,
+                    );
+                })
+            });
+            assert_tools(cx, false, None);
+            cx.update(|w, cx| {
+                v.update(cx, |s, cx| {
+                    s.filter_input
+                        .update(cx, |i, cx| i.set_value("acoustic", w, cx));
+                    s.apply(
+                        UiUpdate::Filter(filter::View {
+                            status: "1 of 8 songs".into(),
+                            ..s.filter.clone()
+                        }),
+                        cx,
+                    );
+                })
+            });
+            assert_tools(cx, false, Some("Filter active · 1 of 8 songs"));
+        }
+        show_tab(cx, 3, LibraryTab::Albums);
+        assert_tools(cx, false, None);
     }
 
     #[gpui_kit::test]
