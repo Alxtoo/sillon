@@ -1,6 +1,28 @@
 //! Queue presentation only: identities and order come from the runtime.
 use super::*;
+use ytm_app_runtime::vm::rows::duration_text;
 pub(super) const WIDTH: f32 = 340.;
+
+// Compute once per queue update, never on a playback position tick.
+fn summary(rows: &[QueueRowView]) -> String {
+    let count = match rows.len() {
+        0 => return String::new(),
+        1 => "1 track".to_owned(),
+        n => format!("{n} tracks"),
+    };
+    let total = rows
+        .iter()
+        .filter_map(|row| row.duration_s)
+        .try_fold(0u32, u32::checked_add);
+    let Some(total) = total.filter(|s| *s > 0) else {
+        return count;
+    };
+    let partial = rows
+        .iter()
+        .any(|row| row.duration_s.unwrap_or_default() == 0);
+    let prefix = if partial { "≥ " } else { "" };
+    format!("{count} · {prefix}{}", duration_text(Some(total)))
+}
 
 // Only the queue's completed layout may establish identity and fractional displacement.
 pub(super) struct Anchor {
@@ -103,10 +125,13 @@ impl View {
             anchor.pending = true;
             Some(anchor)
         });
-        if let Some((entry, from)) = self.queue_move_pending.take()
-            && let Some(to) = ids.iter().position(|i| *i == entry)
-            && from != to
+        if let Some((entry, from, to)) = self.queue_move_pending.take()
+            && ids.get(to) == Some(&entry)
         {
+            if self.queue_open && selected == Some(entry) && from.abs_diff(to) > 1 {
+                self.queue_scroll
+                    .scroll_to_item(to, ScrollStrategy::Nearest);
+            }
             self.status = format!(
                 "Moved {} to position {} in Up next.",
                 rows[to].title,
@@ -114,6 +139,7 @@ impl View {
             );
         }
         self.queue_ids = ids;
+        self.queue_summary = summary(&rows);
         self.queue = Arc::new(rows);
         self.queue_generation = generation;
     }
@@ -130,6 +156,8 @@ impl View {
             "down" if index + 1 < self.queue_ids.len() => {
                 self.move_queue(entry, self.queue_ids[index + 1], cx)
             }
+            "first" => self.move_queue(entry, self.queue_ids[0], cx),
+            "last" => self.move_queue(entry, self.queue_ids[self.queue_ids.len() - 1], cx),
             _ => {}
         }
     }
@@ -143,10 +171,9 @@ impl View {
         let Some(to) = self.queue_ids.iter().position(|id| *id == target) else {
             return;
         };
-        if from != to {
+        if from != to && self.try_send(UiCommand::QueueMove(from, to, self.queue_generation), cx) {
             self.queue_selected = from;
-            self.queue_move_pending = Some((entry, from));
-            self.send(UiCommand::QueueMove(from, to, self.queue_generation), cx);
+            self.queue_move_pending = Some((entry, from, to));
         }
     }
     pub(super) fn queue_menu(
@@ -169,6 +196,12 @@ impl View {
         }
         if i + 1 < self.queue.len() {
             actions.push(("Move down", "down"));
+        }
+        if i > 1 {
+            actions.push(("Move to top", "first"));
+        }
+        if i + 2 < self.queue.len() {
+            actions.push(("Move to end", "last"));
         }
         actions.push(("Remove from queue", "remove"));
         let labels: Vec<_> = actions.iter().map(|a| a.0).collect();
@@ -221,11 +254,26 @@ impl View {
                 "f10" if e.keystroke.modifiers.shift => {
                     self.keyboard_menu(keyboard_menu::Target::Queue(entry), w, cx)
                 }
-                "up" | "down" => {
-                    self.queue_selected = if key == "up" {
-                        self.queue_selected.saturating_sub(1)
-                    } else {
-                        (self.queue_selected + 1).min(self.queue.len().saturating_sub(1))
+                "up" | "down" | "home" | "end" | "pageup" | "pagedown" => {
+                    let last = self.queue_ids.len() - 1;
+                    let page = || {
+                        let height = self
+                            .queue_scroll
+                            .0
+                            .borrow()
+                            .base_handle
+                            .bounds()
+                            .size
+                            .height;
+                        (f32::from(height) / self.tokens.row).floor().max(1.) as usize
+                    };
+                    self.queue_selected = match key {
+                        "home" => 0,
+                        "end" => last,
+                        "pageup" => self.queue_selected.saturating_sub(page()),
+                        "pagedown" => (self.queue_selected + page()).min(last),
+                        "up" => self.queue_selected.saturating_sub(1),
+                        _ => (self.queue_selected + 1).min(last),
                     };
                     self.queue_scroll
                         .scroll_to_item(self.queue_selected, ScrollStrategy::Nearest);
@@ -257,7 +305,22 @@ impl View {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child("Up next")
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(div().font_weight(FontWeight::SEMIBOLD).child("Up next"))
+                            .when(!self.queue_summary.is_empty(), |d| {
+                                d.child(
+                                    settings::text("queue-summary", self.queue_summary.clone())
+                                        .test_support()
+                                        .truncate()
+                                        .text_size(px(self.tokens.caption))
+                                        .text_color(self.tokens.secondary),
+                                )
+                            }),
+                    )
                     .when(self.dj.view.as_ref().is_some_and(|v| v.on), |d| {
                         d.child(
                             Button::element("queue-dj", "DJ")
@@ -265,6 +328,17 @@ impl View {
                                 .disabled(self.failed.is_some())
                                 .on_click(cx.listener(|s, _, _, cx| {
                                     s.send(UiCommand::NavKey("dj".into()), cx)
+                                })),
+                        )
+                    })
+                    .when_some(self.now.queue_undo, |d, token| {
+                        let epoch = self.account_epoch;
+                        d.child(
+                            Button::element("queue-undo", "Undo")
+                                .accessibility_label("Undo last queue edit")
+                                .disabled(self.failed.is_some() || self.account_blocked)
+                                .on_click(cx.listener(move |s, _, _, cx| {
+                                    s.send(UiCommand::UndoQueueEdit { epoch, token }, cx)
                                 })),
                         )
                     })
@@ -368,11 +442,18 @@ impl View {
         }
         let epoch = self.account_epoch;
         let disabled = self.failed.is_some() || self.account_blocked;
-        let subtitle = format!(
-            "{}{}",
-            row.subtitle,
-            if row.suggested { " · Suggested" } else { "" }
-        );
+        let source = if row.dj {
+            "Smart DJ"
+        } else if row.suggested {
+            "Suggested"
+        } else {
+            ""
+        };
+        let subtitle = match (row.subtitle.is_empty(), source.is_empty()) {
+            (_, true) => row.subtitle.clone(),
+            (true, _) => source.to_owned(),
+            _ => format!("{} · {source}", row.subtitle),
+        };
         let bounds = self.queue_bounds.clone();
         let invoke = cx.entity().downgrade();
         let drag = QueueDrag {
@@ -419,7 +500,7 @@ impl View {
                     SharedString::from(format!("queue-track:{entry}")),
                     &row.title,
                     &subtitle,
-                    &row.duration,
+                    &duration_text(row.duration_s),
                     image,
                     row.current,
                     self.queue_selected == index,
@@ -476,10 +557,11 @@ mod tests {
             .map(|_| QueueRowView {
                 title: "Duplicate".into(),
                 subtitle: "Artist".into(),
-                duration: "3:20".into(),
+                duration_s: Some(200),
                 thumbnail: None,
                 current: false,
                 suggested: false,
+                dj: false,
             })
             .collect()
     }
@@ -494,6 +576,147 @@ mod tests {
             cx,
         );
     }
+    #[test]
+    fn summary_counts_duplicates_and_never_promises_an_unknown_duration() {
+        assert_eq!(super::summary(&[]), "");
+        let mut queue = rows(&[10, 20, 30]);
+        assert_eq!(super::summary(&queue[..1]), "1 track · 3:20");
+        assert_eq!(super::summary(&queue), "3 tracks · 10:00");
+        queue[0].duration_s = Some(3500);
+        assert_eq!(super::summary(&queue), "3 tracks · 1:05:00");
+        queue[1].duration_s = None;
+        assert_eq!(super::summary(&queue), "3 tracks · ≥ 1:01:40");
+        queue[0].duration_s = Some(u32::MAX);
+        assert_eq!(super::summary(&queue), "3 tracks");
+        queue[0].duration_s = Some(0);
+        assert_eq!(super::summary(&queue[..2]), "2 tracks");
+    }
+
+    #[gpui_kit::test]
+    fn queue_summary_and_sources_follow_the_visible_generation(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = super::super::regressions::setup(cx);
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                let mut rows = rows(&[1, 2]);
+                rows[0].dj = true;
+                rows[1].subtitle.clear();
+                rows[1].suggested = true;
+                s.queue_open = true;
+                s.queue_identity(s.account_epoch, 2, vec![1, 2]);
+                s.apply(
+                    UiUpdate::Queue {
+                        generation: 2,
+                        rows,
+                    },
+                    cx,
+                );
+                s.apply(
+                    UiUpdate::Queue {
+                        generation: 1,
+                        rows: vec![],
+                    },
+                    cx,
+                );
+            })
+        });
+        cx.update(|w, cx| {
+            let label = |id: &'static str| {
+                find(w, &[], &id.into())
+                    .unwrap()
+                    .label()
+                    .unwrap()
+                    .to_owned()
+            };
+            assert_eq!(label("queue-summary"), "2 tracks · 6:40");
+            assert_eq!(label("queue-track:1"), "Duplicate  Artist · Smart DJ");
+            assert_eq!(label("queue-track:2"), "Duplicate  Suggested");
+            v.update(cx, |s, cx| s.account_changed(s.account_epoch + 1, cx));
+        });
+        cx.update(|w, cx| {
+            assert!(v.read(cx).queue_summary.is_empty());
+            assert!(find(w, &[], &"queue-summary".into()).is_none());
+        });
+        assert!(cmd.pop().is_none());
+    }
+
+    #[gpui_kit::test]
+    fn queue_page_keys_reveal_selection_without_playing(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = super::super::regressions::setup(cx);
+        cx.update(|w, cx| {
+            v.update(cx, |s, cx| {
+                update(s, &(0..150).collect::<Vec<_>>(), cx);
+                s.queue_open = true;
+                s.queue_focus.focus(w, cx);
+            })
+        });
+        full_key(cx, "pagedown");
+        let step = cx.update(|_, cx| v.read(cx).queue_selected);
+        assert!((2..149).contains(&step));
+        for (key, expected) in [
+            ("end", 149),
+            ("pagedown", 149),
+            ("pageup", 149 - step),
+            ("home", 0),
+            ("pageup", 0),
+        ] {
+            full_key(cx, key);
+            cx.update(|w, cx| {
+                assert_eq!(v.read(cx).queue_selected, expected);
+                assert!(find(w, &[], &format!("queue-entry:{expected}").into()).is_some());
+            });
+        }
+        assert!(cmd.pop().is_none());
+        full_key(cx, "enter");
+        assert_eq!(cmd.pop(), Some(UiCommand::QueueJump(0, 1)));
+    }
+
+    #[gpui_kit::test]
+    fn move_to_end_reveals_only_the_confirmed_entry(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = super::super::regressions::setup(cx);
+        let mut ids = (0..100).collect::<Vec<_>>();
+        cx.update(|w, cx| {
+            v.update(cx, |s, cx| {
+                update(s, &ids, cx);
+                s.queue_open = true;
+                s.queue_focus.focus(w, cx);
+                s.queue_action(0, "last", cx);
+            })
+        });
+        assert_eq!(cmd.pop(), Some(UiCommand::QueueMove(0, 99, 1)));
+        cx.update(|w, cx| {
+            assert!(find(w, &[], &"queue-entry:99".into()).is_none());
+            ids.rotate_left(1);
+            v.update(cx, |s, cx| update(s, &ids, cx));
+        });
+        cx.update(|w, cx| {
+            assert_eq!(v.read(cx).queue_selected, 99);
+            assert!(find(w, &[], &"queue-entry:0".into()).is_some());
+        });
+        assert!(cmd.pop().is_none());
+    }
+
+    #[gpui_kit::test]
+    fn queue_menu_moves_to_live_edges_by_identity(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = super::super::regressions::setup(cx);
+        for (key_count, target) in [(3, 0), (4, 5)] {
+            let generation = cx.update(|w, cx| {
+                v.update(cx, |s, cx| {
+                    update(s, &[10, 20, 30, 40, 50], cx);
+                    s.queue_open = true;
+                    s.queue_menu(30, None, w, cx);
+                    update(s, &[10, 20, 40, 30, 50, 60], cx);
+                    s.queue_generation
+                })
+            });
+            for _ in 0..key_count {
+                full_key(cx, "down");
+            }
+            full_key(cx, "enter");
+            assert_eq!(cmd.pop(), Some(UiCommand::QueueMove(3, target, generation)));
+            assert!(cmd.pop().is_none());
+        }
+    }
+
     // Ported from the round-2 auditor's two offscreen-selection probes.
     fn offscreen_reorder(cx: &mut TestAppContext, key: &str) {
         let (v, cx, cmd, _rt) = super::super::regressions::setup(cx);
@@ -870,6 +1093,18 @@ mod tests {
         let bounds = cx.update(|w, _| find(w, &[], &"queue-clear".into()).unwrap().bounds());
         cx.simulate_click(bounds.center(), Modifiers::default());
         assert_eq!(cmd.pop(), Some(UiCommand::QueueClear));
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                update(s, &[], cx);
+                s.now.queue_undo = Some(8);
+                cx.notify();
+            })
+        });
+        super::super::settings::tests::click(cx, "queue-undo");
+        assert_eq!(
+            cmd.pop(),
+            Some(UiCommand::UndoQueueEdit { epoch: 0, token: 8 })
+        );
         assert!(cmd.pop().is_none());
     }
 
@@ -920,10 +1155,11 @@ mod independent_audit_probes {
             .map(|id| QueueRowView {
                 title: format!("Audit entry {id}"),
                 subtitle: String::new(),
-                duration: String::new(),
+                duration_s: None,
                 thumbnail: None,
                 current: false,
                 suggested: false,
+                dj: false,
             })
             .collect();
         s.queue_identity(s.account_epoch, generation, ids);
@@ -1137,10 +1373,11 @@ mod r3_adversarial {
             .map(|_| QueueRowView {
                 title: "Identical song".into(),
                 subtitle: String::new(),
-                duration: String::new(),
+                duration_s: None,
                 thumbnail: None,
                 current: false,
                 suggested: false,
+                dj: false,
             })
             .collect();
         s.queue_identity(s.account_epoch, generation, ids);
@@ -1500,10 +1737,11 @@ mod r5_fractional_queue_controls {
             .map(|_| QueueRowView {
                 title: "scaled duplicate".into(),
                 subtitle: String::new(),
-                duration: String::new(),
+                duration_s: None,
                 thumbnail: None,
                 current: false,
                 suggested: false,
+                dj: false,
             })
             .collect();
         s.queue_identity(s.account_epoch, generation, ids);
@@ -1604,10 +1842,11 @@ mod r6_scroll {
             .map(|_| QueueRowView {
                 title: "independent duplicate".into(),
                 subtitle: String::new(),
-                duration: String::new(),
+                duration_s: None,
                 thumbnail: None,
                 current: false,
                 suggested: false,
+                dj: false,
             })
             .collect();
         s.queue_identity(s.account_epoch, generation, ids);

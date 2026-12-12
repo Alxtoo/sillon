@@ -132,6 +132,47 @@ mod stats_tests {
         }
     }
     #[tokio::test]
+    async fn monthly_replay_uses_the_ranked_list_and_fences_old_periods_and_accounts() {
+        let (mut m, _tx) = model_for_test();
+        let p = Local::new();
+        m.history = Some(p.clone());
+        m.health.signed_in = true;
+        m.open_stats(&Route::Stats);
+        step(&mut m).await;
+        m.command(UiCommand::StatsPeriod(4, m.generation));
+        let replay = |m: &Model| UiCommand::Activate {
+            generation: m.generation,
+            row: m
+                .flat()
+                .iter()
+                .position(|r| matches!(r, FlatRow::Row { row, .. } if row.is_playable()))
+                .unwrap(),
+            card: None,
+        };
+        let first = replay(&m);
+        m.command(first.clone());
+        let plays = |m: &Model| {
+            m.player
+                .commands
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|c| c.starts_with("PlayNow") && c.contains("00000000001"))
+                .count()
+        };
+        assert_eq!(plays(&m), 1);
+        m.command(UiCommand::StatsPeriod(5, m.generation));
+        m.command(first);
+        assert!(!m.flat().iter().any(|r| matches!(r, FlatRow::Row { .. })));
+        m.command(UiCommand::StatsPeriod(4, m.generation));
+        let stale = replay(&m);
+        p.status.send_modify(|s| s.account = Some("b".repeat(64)));
+        m.command(stale);
+        assert_eq!(plays(&m), 1);
+        assert_eq!(*p.reads.lock().unwrap(), 1);
+    }
+
+    #[tokio::test]
     async fn route_states_period_switch_and_player_actions() {
         let (mut m, _tx) = model_for_test();
         let p = Local::new();

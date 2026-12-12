@@ -484,7 +484,8 @@ impl View {
             return div().into_any_element();
         };
         let t = self.tokens.clone();
-        let can_accept = v.ready && !v.busy && !v.preview.is_empty();
+        let can_accept =
+            v.ready && !v.busy && !v.preview.is_empty() && (v.minutes == 0 || !v.error);
         let filled = ButtonCustomVariant::new(cx)
             .color(t.text)
             .foreground(t.background)
@@ -535,10 +536,16 @@ impl View {
                                 .child(
                                     self.dj_button(
                                         "dj-toggle",
-                                        if v.on { "Stop" } else { "Start" },
+                                        if v.on {
+                                            "Stop"
+                                        } else if v.minutes == 0 {
+                                            "Start"
+                                        } else {
+                                            "Start mix"
+                                        },
                                         "toggle",
                                         0,
-                                        v.ready,
+                                        v.on || v.can_start,
                                         cx,
                                     )
                                     .px(px(20.)),
@@ -590,6 +597,35 @@ impl View {
             .min_h(px(44.))
             .rounded(px(12.))
             .bg(t.elevated);
+        let duration = self
+            .choice_button(
+                "dj-length",
+                "Mix length",
+                dj_model::DURATIONS
+                    .iter()
+                    .map(|&m| {
+                        if m == 0 {
+                            "Continuous".into()
+                        } else {
+                            format!("{m} min")
+                        }
+                    })
+                    .collect(),
+                dj_model::DURATIONS
+                    .iter()
+                    .position(|&m| m == v.minutes)
+                    .unwrap_or_default(),
+                dj_model::DURATIONS
+                    .iter()
+                    .map(|&m| UiCommand::Dj("duration".into(), m, v.revision))
+                    .collect(),
+                true,
+                cx,
+            )
+            .min_h(px(44.))
+            .rounded(px(12.))
+            .bg(t.elevated)
+            .disabled(self.failed.is_some() || v.busy);
         let mut mix = div()
             .flex()
             .flex_col()
@@ -601,6 +637,20 @@ impl View {
             .flex_grow_1()
             .min_w_0()
             .child(discovery_summary(v.knobs.discovery, &t))
+            .child(
+                self.form_reveal(
+                    "dj-length-control",
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            settings::text("dj-length-label", "Mix length").text_color(t.secondary),
+                        )
+                        .child(duration),
+                    self.dj.scroll.clone(),
+                ),
+            )
             .child(
                 self.form_reveal(
                     "dj-source-control",
@@ -802,6 +852,16 @@ impl View {
                     self.dj.scroll.clone(),
                 ),
             );
+        if !v.estimate.is_empty() {
+            preview = preview.child(live(
+                settings::text("dj-estimate", v.estimate.clone())
+                    .role(Role::Status)
+                    .text_color(t.secondary)
+                    .px_2()
+                    .pb_2(),
+                false,
+            ));
+        }
         for (i, planned) in v.preview.iter().enumerate() {
             let locked = v.locked.get(i).copied().unwrap_or(false);
             let lock_label = format!(

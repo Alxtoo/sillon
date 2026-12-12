@@ -160,7 +160,7 @@ fn a_page_notch_scrolls_one_viewport(cx: &mut TestAppContext) {
     settle(window);
     let top = state.logical_scroll_top();
     assert!(
-        top.item_ix == 4 && top.offset_in_item.abs() < px(0.01),
+        (px(top.item_ix as f32 * ROW) + top.offset_in_item - px(200.)).abs() < px(0.01),
         "one 200 px page ({top:?})"
     );
 }

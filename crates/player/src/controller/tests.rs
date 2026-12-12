@@ -54,6 +54,7 @@ pub(super) enum Call {
     },
     ClearNext,
     Paused(bool),
+    Fade(i64, f64),
     Seek(f64),
     Stop,
 }
@@ -61,6 +62,7 @@ pub(super) enum Call {
 pub(super) struct FakeEngine {
     calls: Mutex<Vec<Call>>,
     ids: AtomicI64,
+    playing: AtomicI64,
     errors: Mutex<HashMap<&'static str, VecDeque<String>>>,
     tx: broadcast::Sender<PlayerEvent>,
     /// What a property read returns now (`None` = the read fails).
@@ -72,6 +74,7 @@ impl FakeEngine {
         Arc::new(Self {
             calls: Mutex::default(),
             ids: AtomicI64::new(0),
+            playing: AtomicI64::new(0),
             errors: Mutex::default(),
             tx: broadcast::channel(64).0,
             audio: Mutex::default(),
@@ -81,6 +84,9 @@ impl FakeEngine {
         self.calls.lock().unwrap().clone()
     }
     pub(super) fn emit(&self, e: PlayerEvent) {
+        if let PlayerEvent::TrackStarted { entry_id } = e {
+            self.playing.store(entry_id, Ordering::SeqCst);
+        }
         self.tx.send(e).unwrap();
     }
     fn fail(&self, context: &'static str) {
@@ -150,9 +156,19 @@ impl Engine for FakeEngine {
         self.push(Call::Paused(paused));
         self.result("pause")
     }
+    fn set_fade(&self, entry: i64, amplitude: f64) -> Result<(), String> {
+        self.push(Call::Fade(entry, amplitude));
+        self.result("fade")
+    }
     fn seek(&self, secs: f64) -> Result<(), String> {
         self.push(Call::Seek(secs));
         self.result("seek")
+    }
+    fn seek_entry(&self, entry: i64, secs: f64) -> Result<bool, String> {
+        if self.playing.load(Ordering::SeqCst) != entry {
+            return Ok(false);
+        }
+        self.seek(secs).map(|()| true)
     }
     fn stop(&self) -> Result<(), String> {
         self.push(Call::Stop);
@@ -431,6 +447,12 @@ async fn snapshot_boundary_separates_old_and_new_receivers() {
         }
     }
     assert!(pre_queue);
+    let options = snapshot.events.try_recv().unwrap();
+    assert!(matches!(
+        options,
+        PlaybackEvent::PlaybackOptions { undo: Some(1), .. }
+    ));
+    assert_eq!(h.events.try_recv().unwrap(), options);
     assert!(snapshot.events.try_recv().is_err());
     h.ctl.send(Command::Add(vec![t("b")]));
     h.ctl.sync().await;
@@ -521,6 +543,330 @@ async fn play_now_loads_first_then_prefetches_second() {
             },
         ]
     );
+}
+
+#[tokio::test]
+async fn transitions_keep_gapless_ids_and_seek_cancels_the_incoming_ramp() {
+    let h = harness(false);
+    h.play(&["a", "b"]);
+    let a = started(&h, "a", 198.5).await;
+    eventually("prefetch", || h.engine.id_of(&url("b")).is_some()).await;
+    let b = h.engine.id_of(&url("b")).unwrap();
+    assert!(!h.engine.calls().iter().any(|c| matches!(c, Call::Fade(..))));
+    h.ctl.send(Command::SetTrackFade(true));
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::Fade(a, 0.5)));
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Eof,
+        entry_id: a,
+    });
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: b });
+    h.engine.emit(PlayerEvent::State(PlaybackState::Playing));
+    h.engine.emit(PlayerEvent::Position { secs: 0.75 });
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::Fade(b, 0.25)));
+    assert_eq!(h.load_count("b"), 0);
+    h.ctl.send(Command::Seek(10.));
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls().last(), Some(&Call::Fade(b, 1.)));
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn transitions_sleep_deadline_is_cancellable_rearmable_and_survives_track_changes() {
+    let h = harness(false);
+    h.play(&["a", "b"]);
+    let a = started(&h, "a", 3.).await;
+    h.ctl.send(Command::SetSleepTimer(SleepTimer::Minutes(15)));
+    h.ctl.sync().await;
+    tokio::time::advance(Duration::from_secs(895)).await;
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::Fade(a, 0.5)));
+    h.ctl.send(Command::SetSleepTimer(SleepTimer::Off));
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls().last(), Some(&Call::Fade(a, 1.)));
+    tokio::time::advance(Duration::from_secs(6)).await;
+    h.ctl.send(Command::SetSleepTimer(SleepTimer::Minutes(30)));
+    h.ctl.send(Command::Next);
+    started(&h, "b", 42.).await;
+    assert!(!h.engine.calls().contains(&Call::Paused(true)));
+    tokio::time::advance(Duration::from_secs(1800)).await;
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::Paused(true)));
+    let mut snapshot = h.ctl.snapshot().await.unwrap();
+    assert_eq!(
+        snapshot.events.try_recv().unwrap(),
+        PlaybackEvent::PlaybackOptions {
+            sleep: SleepTimer::Off,
+            fade: false,
+            undo: None,
+            resume: None,
+        }
+    );
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn transitions_end_timer_retires_prefetch_and_preserves_history_on_eof() {
+    let h = harness(false);
+    h.play(&["a", "b"]);
+    let a = started(&h, "a", 195.).await;
+    eventually("prefetch", || h.engine.id_of(&url("b")).is_some()).await;
+    let stale = h.engine.id_of(&url("b")).unwrap();
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::ClearNext));
+    assert!(h.engine.calls().contains(&Call::Fade(a, 0.5)));
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Eof,
+        entry_id: a,
+    });
+    eventually("paused load", || h.load_count("b") == 1).await;
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: stale });
+    h.ctl.sync().await;
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 2);
+    assert_eq!(h.load_count("b"), 1);
+    assert!(
+        h.engine
+            .calls()
+            .iter()
+            .any(|c| matches!(c, Call::Load { paused: true, .. }))
+    );
+    h.ctl.shutdown().await;
+    assert_eq!(
+        *h.history.log.lock().unwrap(),
+        [
+            ("a".into(), HistoryReport::Playback),
+            ("a".into(), HistoryReport::WatchTime { position_s: 195. }),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn transitions_retired_start_cannot_complete_a_recovering_or_recovered_play() {
+    let h = harness(false);
+    h.ctl.send(Command::SetListeningHistory(true));
+    h.play(&["a", "b", "c"]);
+    let first = started(&h, "a", 195.).await;
+    eventually("prefetch b", || h.engine.id_of(&url("b")).is_some()).await;
+    let stale = h.engine.id_of(&url("b")).unwrap();
+    let recovery = h.streams.gate("a");
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.sync().await;
+    assert!(h.engine.calls().contains(&Call::ClearNext));
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Error("transport loss".into()),
+        entry_id: first,
+    });
+    eventually("recovery in flight", || h.streams.recovers("a") == 1).await;
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: stale });
+    h.ctl.sync().await;
+    let mut snapshot = h.ctl.snapshot().await.unwrap();
+    assert_eq!(snapshot.track.unwrap().entry, 1);
+    assert!(matches!(
+        snapshot.events.try_recv().unwrap(),
+        PlaybackEvent::PlaybackOptions {
+            sleep: SleepTimer::EndOfTrack(1),
+            ..
+        }
+    ));
+    assert_eq!(h.load_count("b"), 0);
+    assert!(h.engine.calls().contains(&Call::Stop));
+    assert!(finishes(&h).is_empty());
+
+    recovery.send(true).unwrap();
+    eventually("recovered a", || {
+        h.engine.id_of(&recovered_url("a")).is_some()
+    })
+    .await;
+    let recovered = h.engine.id_of(&recovered_url("a")).unwrap();
+    log_start(&h, recovered).await;
+    let calls = h.engine.calls();
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: stale });
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Eof,
+        entry_id: first,
+    });
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls(), calls);
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 1);
+    assert!(finishes(&h).is_empty());
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Eof,
+        entry_id: recovered,
+    });
+    eventually("paused b", || h.load_count("b") == 1).await;
+    assert_eq!(finishes(&h), [Outcome::Completed]);
+    assert!(h.engine.calls().iter().any(|c| matches!(c,
+        Call::Load { url: u, paused: true, .. } if u == &url("b"))));
+    let mut snapshot = h.ctl.snapshot().await.unwrap();
+    assert_eq!(snapshot.track.unwrap().entry, 2);
+    assert!(matches!(
+        snapshot.events.try_recv().unwrap(),
+        PlaybackEvent::PlaybackOptions {
+            sleep: SleepTimer::Off,
+            ..
+        }
+    ));
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn transitions_cancel_end_does_not_reactivate_retired_prefetch() {
+    let h = harness(false);
+    h.play(&["a", "b", "c"]);
+    started(&h, "a", 10.).await;
+    eventually("prefetch b", || h.engine.id_of(&url("b")).is_some()).await;
+    let stale = h.engine.id_of(&url("b")).unwrap();
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.send(Command::SetSleepTimer(SleepTimer::Off));
+    eventually("new b", || h.engine.id_of(&url("b")) != Some(stale)).await;
+    let fresh = h.engine.id_of(&url("b")).unwrap();
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: stale });
+    h.ctl.sync().await;
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 1);
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: fresh });
+    h.ctl.sync().await;
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 2);
+    assert_eq!(h.load_count("b"), 0);
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn transitions_error_does_not_skip_sleep_pause_or_leave_stale_gain() {
+    let h = harness(false);
+    h.play(&["a", "b"]);
+    let a = started(&h, "a", 198.5).await;
+    h.ctl.send(Command::SetTrackFade(true));
+    h.ctl.sync().await;
+    h.engine.fail("fade");
+    h.engine.emit(PlayerEvent::Position { secs: 199. });
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls().last(), Some(&Call::Fade(a, 1.)));
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.sync().await;
+    h.engine.emit(PlayerEvent::Ended {
+        entry_id: a,
+        reason: EndReason::Eof,
+    });
+    eventually("paused after gain error", || {
+        h.engine
+            .calls()
+            .iter()
+            .any(|c| matches!(c, Call::Load { paused: true, .. }))
+    })
+    .await;
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn transitions_cancel_reprefetch_and_reject_stale_duplicate_track_timer() {
+    let h = harness(false);
+    h.play(&["a", "a", "c"]);
+    started(&h, "a", 195.).await;
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.send(Command::SetSleepTimer(SleepTimer::Off));
+    eventually("prefetch again", || {
+        h.engine
+            .calls()
+            .iter()
+            .filter(|c| matches!(c, Call::SetNext { .. }))
+            .count()
+            >= 2
+    })
+    .await;
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    h.ctl.send(Command::Next);
+    h.ctl
+        .send(Command::SetSleepTimer(SleepTimer::EndOfTrack(1)));
+    eventually("new prefetch", || h.engine.id_of(&url("c")).is_some()).await;
+    let mut snapshot = h.ctl.snapshot().await.unwrap();
+    assert_eq!(
+        snapshot.events.try_recv().unwrap(),
+        PlaybackEvent::PlaybackOptions {
+            sleep: SleepTimer::Off,
+            fade: false,
+            undo: None,
+            resume: None,
+        }
+    );
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn stale_native_lyric_seek_does_not_cancel_fading_or_emit_an_error() {
+    let h = harness(false);
+    h.play(&["a", "b"]);
+    let a = started(&h, "a", 198.5).await;
+    eventually("prefetch", || h.engine.id_of(&url("b")).is_some()).await;
+    h.ctl.send(Command::SetTrackFade(true));
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls().last(), Some(&Call::Fade(a, 0.5)));
+    let mut events = h.ctl.subscribe();
+    // The engine has advanced, but its TrackStarted notification is still in flight.
+    let b = h.engine.id_of(&url("b")).unwrap();
+    h.engine.playing.store(b, Ordering::SeqCst);
+    h.ctl.send(Command::SeekEntry {
+        entry: 1,
+        seconds: 42.,
+    });
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls().last(), Some(&Call::Fade(a, 0.5)));
+    assert!(matches!(
+        events.try_recv(),
+        Err(broadcast::error::TryRecvError::Empty)
+    ));
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn lyric_seek_delayed_until_after_gapless_start_cannot_seek_the_next_entry() {
+    let h = harness(false);
+    // Queue entries and native playlist IDs are independent sequences.
+    h.engine.ids.store(100, Ordering::SeqCst);
+    h.play(&["a", "a"]);
+    let first = log_loaded(&h, "a").await;
+    log_start(&h, first).await;
+    eventually("same video prefetched", || {
+        h.engine.id_of(&url("a")) != Some(first)
+    })
+    .await;
+    let second = h.engine.id_of(&url("a")).unwrap();
+    let delayed = Command::SeekEntry {
+        entry: 1,
+        seconds: 42.,
+    };
+    h.engine.emit(PlayerEvent::Ended {
+        reason: EndReason::Eof,
+        entry_id: first,
+    });
+    h.engine
+        .emit(PlayerEvent::TrackStarted { entry_id: second });
+    h.engine.emit(PlayerEvent::State(PlaybackState::Playing));
+    h.ctl.send(Command::SeekEntry {
+        entry: 1,
+        seconds: 41.,
+    });
+    h.ctl.sync().await;
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 2);
+    h.ctl.send(delayed);
+    h.ctl.send(Command::SeekEntry {
+        entry: 2,
+        seconds: 43.,
+    });
+    h.ctl.send(Command::Seek(44.));
+    h.ctl.sync().await;
+    assert!(!h.engine.calls().contains(&Call::Seek(41.)));
+    assert!(!h.engine.calls().contains(&Call::Seek(42.)));
+    assert!(h.engine.calls().contains(&Call::Seek(43.)));
+    assert!(h.engine.calls().contains(&Call::Seek(44.)));
+    h.ctl.shutdown().await;
 }
 
 #[tokio::test]
@@ -1261,6 +1607,12 @@ async fn r1_dropped_prepared_start_recovers_only_while_active() {
     h.ctl.sync().await;
     eventually("correct c loaded", || h.load_count("c") == 1).await;
     assert!(h.engine.calls().contains(&Call::Stop));
+    // The same retirement cannot trigger a second advance on C's native play.
+    let calls = h.engine.calls();
+    h.engine.emit(PlayerEvent::TrackStarted { entry_id: old_b });
+    h.ctl.sync().await;
+    assert_eq!(h.engine.calls(), calls);
+    assert_eq!(h.ctl.snapshot().await.unwrap().track.unwrap().entry, 3);
     h.engine.emit(PlayerEvent::Ended {
         entry_id: h.engine.id_of(&url("c")).unwrap(),
         reason: EndReason::Eof,
@@ -1560,6 +1912,183 @@ async fn position_is_saved_periodically_while_playing() {
         h.store.saved.lock().unwrap().as_ref().unwrap().position_s,
         50.0
     );
+}
+
+#[tokio::test]
+async fn session_undo_preserves_duplicate_ids_shuffle_position_and_allocator() {
+    let h = harness(false);
+    h.play(&["a", "b", "b", "d"]);
+    started(&h, "a", 78.).await;
+    h.ctl.send(Command::SetShuffle(true));
+    let before = h.ctl.snapshot().await.unwrap().queue;
+    let current = before.current.unwrap();
+    assert_eq!(current, 0);
+    for (index, command) in [
+        Command::Move { from: 1, to: 2 },
+        Command::Remove(before.items[2].entry),
+        Command::Clear,
+        Command::PlayNext(vec![t("n")]),
+        Command::Add(vec![t("p")]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        h.ctl.send(command);
+        let token = index as u64 + 1;
+        // Ordinary DJ replanning changes the generation without touching the queue.
+        h.ctl.send(Command::SetDj {
+            on: false,
+            generation: token,
+        });
+        let mut changed = h.ctl.snapshot().await.unwrap();
+        assert_ne!(changed.queue, before);
+        assert!(matches!(changed.events.try_recv().unwrap(),
+            PlaybackEvent::PlaybackOptions { undo: Some(id), .. } if id == token));
+        h.ctl.send(Command::UndoQueueEdit(token - 1));
+        assert_eq!(h.ctl.snapshot().await.unwrap().queue, changed.queue);
+        h.ctl.send(Command::UndoQueueEdit(token));
+        h.ctl.send(Command::UndoQueueEdit(token));
+        assert_eq!(h.ctl.snapshot().await.unwrap().queue, before);
+    }
+    h.ctl.send(Command::SetShuffle(false));
+    h.ctl.send(Command::Add(vec![t("after")]));
+    let restored = h.ctl.snapshot().await.unwrap().queue;
+    assert_eq!(
+        restored.items.iter().map(|i| i.entry).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 7]
+    );
+    assert_eq!(h.load_count("a"), 1);
+    assert!(
+        !h.engine
+            .calls()
+            .iter()
+            .any(|c| matches!(c, Call::Seek(_) | Call::Paused(_)))
+    );
+    h.ctl.shutdown().await;
+    assert_eq!(
+        h.store.saved.lock().unwrap().as_ref().unwrap().position_s,
+        78.
+    );
+}
+
+#[tokio::test]
+async fn session_undo_clear_merges_radio_topup_and_rejects_replaced_tokens() {
+    let h = harness(true);
+    h.play(&["a", "b", "c", "d"]);
+    started(&h, "a", 11.).await;
+    h.radio
+        .answers
+        .lock()
+        .unwrap()
+        .insert("a".into(), Ok(vec![t("b"), t("radio")]));
+    h.ctl.send(Command::Clear);
+    eventually("radio top-up", || !h.radio.calls.lock().unwrap().is_empty()).await;
+    h.ctl.sync().await;
+    let changed = h.ctl.snapshot().await.unwrap().queue;
+    assert_eq!(changed.items.len(), 3);
+    h.ctl.send(Command::UndoQueueEdit(1));
+    let restored = h.ctl.snapshot().await.unwrap().queue;
+    assert_eq!(
+        restored.items.iter().map(|i| i.entry).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 6]
+    );
+    assert!(restored.items.last().unwrap().suggested);
+    h.ctl.send(Command::Remove(2));
+    h.ctl.send(Command::Remove(3));
+    h.ctl.send(Command::UndoQueueEdit(2));
+    let newer = h.ctl.snapshot().await.unwrap().queue;
+    assert!(newer.items.iter().all(|i| ![2, 3].contains(&i.entry)));
+    h.ctl.send(Command::ResetPlaybackOptions);
+    h.ctl.send(Command::UndoQueueEdit(3));
+    assert_eq!(h.ctl.snapshot().await.unwrap().queue, newer);
+    h.ctl.shutdown().await;
+}
+
+#[tokio::test]
+async fn session_undo_is_retired_by_gapless_advance_dj_or_replacement() {
+    for action in 0..4 {
+        let h = harness(false);
+        h.play(&["a", "b", "c"]);
+        started(&h, "a", 11.).await;
+        h.ctl.send(Command::Remove(3));
+        h.ctl.sync().await;
+        match action {
+            0 => {
+                eventually("prefetch", || h.engine.id_of(&url("b")).is_some()).await;
+                h.engine.emit(PlayerEvent::TrackStarted {
+                    entry_id: h.engine.id_of(&url("b")).unwrap(),
+                });
+            }
+            1 => {
+                h.ctl.send(Command::SetDj {
+                    on: true,
+                    generation: 1,
+                });
+            }
+            2 => {
+                h.ctl.send(Command::AppendDj {
+                    request_id: 7,
+                    generation: 0,
+                    expected: vec![1, 2],
+                    current: Some(0),
+                    tracks: vec![t("dj")],
+                    play_now: false,
+                });
+            }
+            _ => h.play(&["z"]),
+        }
+        h.ctl.sync().await;
+        let before = h.ctl.snapshot().await.unwrap().queue;
+        h.ctl.send(Command::UndoQueueEdit(1));
+        assert_eq!(h.ctl.snapshot().await.unwrap().queue, before);
+        h.ctl.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn session_resume_requires_confirmed_paused_restore_and_never_toggles() {
+    for invalidate in [false, true] {
+        let h = harness(false);
+        let mut q = Queue::new(1);
+        q.play_now(vec![t("a")], 0);
+        *h.store.saved.lock().unwrap() = Some(q.snapshot(65.5));
+        h.ctl.send(Command::Restore);
+        eventually("paused load", || h.load_count("a") == 1).await;
+        h.ctl.send(Command::ResumeSession(2));
+        h.ctl.sync().await;
+        assert!(!h.engine.calls().contains(&Call::Paused(false)));
+        let entry_id = h.engine.id_of(&url("a")).unwrap();
+        h.engine.emit(PlayerEvent::TrackStarted { entry_id });
+        h.engine.emit(PlayerEvent::State(PlaybackState::Loading));
+        h.engine.emit(PlayerEvent::State(PlaybackState::Paused));
+        h.ctl.sync().await;
+        let mut snapshot = h.ctl.snapshot().await.unwrap();
+        let PlaybackEvent::PlaybackOptions {
+            resume: Some((token, position)),
+            ..
+        } = snapshot.events.try_recv().unwrap()
+        else {
+            panic!("no resume point")
+        };
+        assert_eq!(position, 65.5);
+        if invalidate {
+            h.ctl.send(Command::ResetPlaybackOptions);
+        }
+        h.ctl.send(Command::ResumeSession(token));
+        h.ctl.send(Command::ResumeSession(token));
+        h.ctl.sync().await;
+        assert_eq!(
+            h.engine
+                .calls()
+                .iter()
+                .filter(|c| matches!(c, Call::Paused(false)))
+                .count(),
+            usize::from(!invalidate)
+        );
+        assert!(!h.engine.calls().contains(&Call::Paused(true)));
+        assert_eq!(h.load_count("a"), 1);
+        h.ctl.shutdown().await;
+    }
 }
 
 #[tokio::test]

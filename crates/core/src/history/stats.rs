@@ -139,6 +139,8 @@ pub struct Bucket {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Period {
+    /// First local day for a calendar-month recap. Rolling periods have no month.
+    pub month: Option<CivilDate>,
     pub totals: Totals,
     pub buckets: Vec<Bucket>,
     pub tracks: Vec<TopTrack>,
@@ -149,19 +151,28 @@ pub struct Period {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stats {
     pub periods: [Period; 4],
+    /// This month so far, then the previous calendar month.
+    pub recaps: [Period; 2],
     pub recording_since: Option<CivilDate>,
     pub current_streak: u64,
     pub longest_streak: u64,
 }
+impl Stats {
+    pub fn period(&self, index: usize) -> &Period {
+        self.periods
+            .get(index)
+            .unwrap_or_else(|| &self.recaps[index - self.periods.len()])
+    }
+}
 struct Song {
     track: Track,
     played: bool,
-    counts: [Count; 4],
+    counts: [Count; 6],
 }
 struct Artist {
     name: String,
     id: Option<String>,
-    counts: [Count; 4],
+    counts: [Count; 6],
 }
 pub struct Aggregator<'a, C> {
     calendar: &'a C,
@@ -194,6 +205,14 @@ impl<'a, C: LocalCalendar> Aggregator<'a, C> {
         let week = monday(starts[2]);
         let month = today.month_index() - 59;
         let mut result = Stats::default();
+        let mut end = day;
+        for (offset, recap) in result.recaps.iter_mut().enumerate() {
+            let first = CivilDate::from_month(today.month_index() - offset as i64);
+            recap.month = Some(first);
+            recap.buckets =
+                buckets((first.ordinal()..=end).map(|d| CivilDate::from_ordinal(d).day_label()));
+            end = first.ordinal() - 1;
+        }
         for (i, start) in starts[..2].iter().enumerate() {
             result.periods[i].buckets = buckets(
                 (*start..=day).map(|d| CivilDate::from_ordinal(d).day_label_in(today.year)),
@@ -318,11 +337,19 @@ impl<'a, C: LocalCalendar> Aggregator<'a, C> {
         };
         let artist = &mut self.artists[artist_index];
         artist.name = row.artist.trim().into();
-        for i in 0..4 {
-            if i < 3 && day < self.starts[i] {
+        for (i, p) in self
+            .result
+            .periods
+            .iter_mut()
+            .chain(&mut self.result.recaps)
+            .enumerate()
+        {
+            if (i < 3 && day < self.starts[i])
+                || p.month
+                    .is_some_and(|m| m.year != date.year || m.month != date.month)
+            {
                 continue;
             }
-            let p = &mut self.result.periods[i];
             p.totals.seconds += seconds;
             p.totals.plays += u64::from(play);
             p.totals.completed += u64::from(row.outcome == "completed");
@@ -337,7 +364,8 @@ impl<'a, C: LocalCalendar> Aggregator<'a, C> {
             let bucket = match i {
                 0 | 1 => (day - self.starts[i]) as usize,
                 2 => ((day - self.week) / 7) as usize,
-                _ => (date.month_index() - self.month + 1).max(0) as usize,
+                3 => (date.month_index() - self.month + 1).max(0) as usize,
+                _ => (date.day - 1) as usize,
             };
             p.buckets[bucket].seconds += seconds;
         }
@@ -366,7 +394,13 @@ impl<'a, C: LocalCalendar> Aggregator<'a, C> {
             let trim = (first_month - self.month + 1).clamp(1, 60) as usize;
             self.result.periods[3].buckets.drain(..trim);
         }
-        for (i, p) in self.result.periods.iter_mut().enumerate() {
+        for (i, p) in self
+            .result
+            .periods
+            .iter_mut()
+            .chain(&mut self.result.recaps)
+            .enumerate()
+        {
             let mut tracks: Vec<_> = self
                 .songs
                 .iter()

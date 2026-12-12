@@ -42,6 +42,10 @@ pub struct PlayerConfig {
 
 pub struct Player {
     mpv: Arc<Mpv>,
+    // The per-file normalization gain before the first fade step on this mpv entry.
+    fade_base: Mutex<Option<(i64, f64)>>,
+    #[cfg(test)]
+    before_entry_write: Option<fn(&Player)>,
     events: broadcast::Sender<PlayerEvent>,
     audio: Arc<Mutex<AudioState>>,
     event_thread: Option<std::thread::JoinHandle<()>>,
@@ -91,6 +95,9 @@ impl Player {
             .map_err(|e| MpvError::Api(e.to_string()))?;
         Ok(Self {
             mpv,
+            fade_base: Mutex::default(),
+            #[cfg(test)]
+            before_entry_write: None,
             events,
             audio,
             event_thread: Some(event_thread),
@@ -168,9 +175,74 @@ impl Player {
             .command(&["seek", &format!("{secs:.3}"), "absolute"])
     }
 
+    pub(crate) fn seek_entry(&self, id: i64, secs: f64) -> Result<bool, MpvError> {
+        let Some(index) = self.playing_index(id)? else {
+            return Ok(false);
+        };
+        self.set_for_entry(index, id, "time-pos", secs)
+    }
+
     pub fn set_volume(&self, percent: f64) -> Result<(), MpvError> {
         self.mpv
             .set_property("volume", &format!("{:.1}", percent.clamp(0.0, 100.0)))
+    }
+
+    fn playing_index(&self, id: i64) -> Result<Option<i64>, MpvError> {
+        let index = self.mpv.get_f64("playlist-playing-pos")? as i64;
+        if index < 0 {
+            return Ok(None);
+        }
+        match self.entry_id_at(index) {
+            Ok(current) => Ok((current == id).then_some(index)),
+            // A stop or replacement can remove this slot between the two reads.
+            Err(_) if self.mpv.get_f64("playlist-playing-pos")? as i64 != index => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    pub(crate) fn set_fade(&self, id: i64, amplitude: f64) -> Result<(), MpvError> {
+        let mut base = self.fade_base.lock().unwrap();
+        let Some(index) = self.playing_index(id)? else {
+            return Ok(());
+        };
+        let gain = match *base {
+            Some((entry, gain)) if entry == id => gain,
+            _ => self.mpv.get_f64("volume-gain")?,
+        };
+        let db = (gain + 20. * amplitude.clamp(0.0001, 1.).log10()).max(-96.);
+        if self.set_for_entry(index, id, "file-local-options/volume-gain", db)? {
+            *base = (amplitude < 1.).then_some((id, gain));
+        }
+        Ok(())
+    }
+
+    fn set_for_entry(
+        &self,
+        index: i64,
+        id: i64,
+        property: &str,
+        value: f64,
+    ) -> Result<bool, MpvError> {
+        // mpv expands the property name and executes set in the same core command.
+        // A moved or replaced entry resolves to no property.
+        let target = format!(
+            "${{?playlist/{index}/playing==yes:${{?playlist/{index}/id=={id}:{property}}}}}"
+        );
+        #[cfg(test)]
+        if let Some(hook) = self.before_entry_write {
+            hook(self);
+        }
+        if let Err(error) =
+            self.mpv
+                .command(&["expand-properties", "set", &target, &format!("{value:.3}")])
+        {
+            // An empty target rejects a stale write. Surface failures on a live entry.
+            if self.playing_index(id)?.is_none() {
+                return Ok(false);
+            }
+            return Err(error);
+        }
+        Ok(true)
     }
 
     /// Never set at startup, so every start is unmuted.

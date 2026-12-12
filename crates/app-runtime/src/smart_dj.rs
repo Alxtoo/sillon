@@ -22,6 +22,7 @@ pub struct Request {
     pub excluded: HashSet<String>,
     pub locked: BTreeMap<usize, Planned>,
     pub n: usize,
+    pub target_s: Option<u32>,
     pub history_enabled: bool,
     pub cancel: Arc<AtomicBool>,
 }
@@ -116,6 +117,7 @@ pub fn evaluate(
         now,
     );
     let mut signals = Signals {
+        target_s: request.target_s,
         discovery,
         stats: snapshot.stats,
         excluded: request.excluded,
@@ -221,6 +223,7 @@ mod tests {
             excluded: HashSet::new(),
             locked: BTreeMap::new(),
             n: 20,
+            target_s: None,
             history_enabled: false,
             cancel: Arc::new(AtomicBool::new(false)),
         }

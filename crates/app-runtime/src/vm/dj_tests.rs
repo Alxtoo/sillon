@@ -1708,6 +1708,110 @@ async fn auditor_round4_rejected_topup_retries_after_manual_edit() {
         assert!(m.browse.calls.lock().unwrap().is_empty());
     }
 
+    #[tokio::test]
+    async fn timed_mix_budgets_current_and_future_dj_tracks_and_preserves_manual_queue() {
+        let (mut m, _tx, p) = setup();
+        m.open(Route::SmartDj, Open::Push);
+        step(&mut m).await;
+        let mut q = audit_queue(&[
+            track("past"),
+            track("playing"),
+            track("manual"),
+            track("next"),
+        ]);
+        q.current = Some(1);
+        for i in [0, 1, 3] {
+            q.items[i].dj = true;
+            q.items[i].track.duration_s = Some(180);
+        }
+        q.items[3].track.duration_s = None;
+        m.playback(PlaybackEvent::QueueChanged(q.clone()));
+        step(&mut m).await;
+        action(&mut m, "lock", 19);
+        step(&mut m).await;
+        let lock = latest(&m).preview[19].track.clone();
+        for minutes in [60, 45, 30, 15] {
+            action(&mut m, "duration", minutes);
+            assert!(!latest(&m).can_start);
+            step(&mut m).await;
+            let view = latest(&m);
+            assert_eq!(view.preview.len(), minutes / 3 - 2);
+            assert_eq!(view.preview.last().unwrap().track, lock);
+            assert!(view.estimate.contains("unknown"));
+            assert!(
+                view.estimate
+                    .contains(&format!("Estimated {minutes} min 0 sec"))
+            );
+        }
+        action(&mut m, "duration", 7);
+        assert_eq!(latest(&m).minutes, 15);
+        action(&mut m, "toggle", 0);
+        assert_eq!(dj_appends(&m), 1);
+        assert!(
+            m.player
+                .commands
+                .lock()
+                .unwrap()
+                .last()
+                .unwrap()
+                .contains("play_now: false")
+        );
+        outcome(&mut m, false, q.clone());
+        step(&mut m).await;
+        assert!(latest(&m).locked.contains(&true));
+        action(&mut m, "play-now", 0);
+        assert!(
+            m.player
+                .commands
+                .lock()
+                .unwrap()
+                .last()
+                .unwrap()
+                .contains("play_now: true")
+        );
+        q.items.remove(2);
+        outcome(&mut m, true, q);
+        assert!(!latest(&m).busy);
+        assert!(latest(&m).preview.is_empty());
+        assert_eq!(dj_appends(&m), 2);
+        action(&mut m, "duration", 0);
+        step(&mut m).await;
+        assert_eq!(p.requests.lock().unwrap().last().unwrap().n, 10);
+        assert_eq!(dj_appends(&m), 3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn timed_switch_stops_active_refills_and_resets_on_new_session() {
+        let (mut m, p) = background_dj(false).await;
+        m.open(Route::SmartDj, Open::Push);
+        step(&mut m).await;
+        let appends = dj_appends(&m);
+        action(&mut m, "duration", 15);
+        step(&mut m).await;
+        assert!(latest(&m).on && latest(&m).preview.is_empty());
+        assert!(latest(&m).estimate.contains("Estimated 30 min"));
+        let mut q = audit_queue(&[track("playing"), track("upcoming")]);
+        q.current = Some(0);
+        for item in &mut q.items {
+            item.dj = true;
+            item.track.duration_s = Some(180);
+        }
+        m.playback(PlaybackEvent::QueueChanged(q.clone()));
+        m.playback(PlaybackEvent::TrackChanged(Some(q.items[0].clone())));
+        step(&mut m).await;
+        assert_eq!(latest(&m).preview.len(), 3);
+        assert_eq!(dj_appends(&m), appends);
+        m.open(Route::Settings, Open::Push);
+        m.playback(PlaybackEvent::QueueChanged(audit_queue(&[])));
+        idle_watch(&mut m, &p).await;
+        assert_eq!(dj_appends(&m), appends);
+        p.status.send_modify(|s| s.session = Some(2));
+        m.dj_changed();
+        let reset = latest(&m);
+        assert!(!reset.on && reset.preview.is_empty() && reset.estimate.is_empty());
+        assert_eq!(reset.minutes, 0);
+    }
+
     fn dj_appends(m: &Model) -> usize {
         m.player.commands.lock().unwrap().iter().filter(|c| c.starts_with("AppendDj")).count()
     }

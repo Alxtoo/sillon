@@ -3,10 +3,12 @@ use crate::components::live::live;
 use ytm_app_runtime::vm::{
     model::{PageKind, SettingsView},
     pages::HeaderAction,
+    stats_view::View as StatsView,
 };
 
 const PERIODS: [&str; 4] = ["Last 7 days", "Last 30 days", "Last 12 months", "All time"];
 const SEGMENTS: [&str; 4] = ["Week", "Month", "Year", "All time"];
+const CHART_HINT: &str = "Hover over a bar, or focus the chart and use Left and Right.";
 
 fn activity_bar(index: usize, label: &str, fraction: f32, fill: Hsla) -> Stateful<Div> {
     div()
@@ -15,6 +17,7 @@ fn activity_bar(index: usize, label: &str, fraction: f32, fill: Hsla) -> Statefu
         .aria_label(label.to_owned())
         .aria_value(label.to_owned())
         .flex_1()
+        .min_w_0()
         .h_full()
         .flex()
         .justify_center()
@@ -28,6 +31,169 @@ fn activity_bar(index: usize, label: &str, fraction: f32, fill: Hsla) -> Statefu
                 .rounded_t(px(4.))
                 .bg(fill),
         )
+}
+
+struct ChartInteraction {
+    focus: FocusHandle,
+    page: (u64, u64),
+    stats: Arc<StatsView>,
+    hovered: Option<usize>,
+    keyboard: Option<usize>,
+    revealed: bool,
+}
+
+#[derive(IntoElement)]
+struct ActivityChart {
+    page: (u64, u64),
+    stats: Arc<StatsView>,
+    tokens: Tokens,
+}
+
+impl RenderOnce for ActivityChart {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let t = self.tokens;
+        let interaction =
+            w.use_keyed_state("stats-chart-interaction", cx, |_, cx| ChartInteraction {
+                focus: cx.focus_handle().tab_stop(true),
+                page: self.page,
+                stats: self.stats.clone(),
+                hovered: None,
+                keyboard: None,
+                revealed: false,
+            });
+        let previous = interaction.read(cx);
+        if previous.page != self.page || !Arc::ptr_eq(&previous.stats, &self.stats) {
+            interaction.update(cx, |state, _| {
+                if state.page != self.page
+                    || state.stats.period != self.stats.period
+                    || state.stats.bars != self.stats.bars
+                {
+                    state.hovered = None;
+                    state.keyboard = None;
+                }
+                state.page = self.page;
+                state.stats = self.stats;
+            });
+        }
+        let state = interaction.read(cx);
+        let values = &state.stats.bars;
+        let last = values.len().saturating_sub(1);
+        let focus = state.focus.clone();
+        let focused = !values.is_empty() && focus.is_focused(w);
+        let inspected = state
+            .hovered
+            .or_else(|| focused.then_some(state.keyboard.unwrap_or(last)));
+        let focus_color = t.focus;
+        let mut bars = div()
+            .id("stats-chart")
+            .test_support()
+            .role(Role::Group)
+            .aria_label(format!("Time listened chart. {}", state.stats.summary))
+            .h(px(150.))
+            .flex()
+            .items_end()
+            .border_1()
+            .border_color(t.divider)
+            .when(!values.is_empty(), |d| {
+                let interaction = interaction.clone();
+                d.track_focus(&focus)
+                    .aria_description("Use Left and Right Arrow to browse the bars.")
+                    .focus_visible(move |s| s.border_color(focus_color))
+                    .on_key_down(move |event, _, cx| {
+                        let key = event.keystroke.key.as_str();
+                        if event.keystroke.modifiers.modified() || !matches!(key, "left" | "right")
+                        {
+                            return;
+                        }
+                        interaction.update(cx, |state, cx| {
+                            let index = state.hovered.or(state.keyboard).unwrap_or(last);
+                            state.keyboard = Some(if key == "left" {
+                                index.saturating_sub(1)
+                            } else {
+                                (index + 1).min(last)
+                            });
+                            state.hovered = None;
+                            cx.notify();
+                            cx.stop_propagation();
+                        });
+                    })
+            });
+        for (i, (label, fraction)) in values.iter().enumerate() {
+            let fill = if i == last { t.accent } else { t.unplayed };
+            bars = bars.child(
+                activity_bar(i, label, *fraction, fill)
+                    .test_support()
+                    .when(inspected == Some(i), |d| d.bg(t.selected))
+                    .on_mouse_move({
+                        let interaction = interaction.clone();
+                        move |_, _, cx| {
+                            if interaction.read(cx).hovered != Some(i) {
+                                interaction.update(cx, |state, cx| {
+                                    state.hovered = Some(i);
+                                    cx.notify();
+                                });
+                            }
+                        }
+                    })
+                    .on_hover({
+                        let interaction = interaction.clone();
+                        move |hovered, _, cx| {
+                            if !hovered && interaction.read(cx).hovered == Some(i) {
+                                interaction.update(cx, |state, cx| {
+                                    state.hovered = None;
+                                    cx.notify();
+                                });
+                            }
+                        }
+                    }),
+            );
+        }
+        let readout = inspected
+            .and_then(|i| values.get(i))
+            .map_or(CHART_HINT, |(label, _)| label.as_str());
+        let readout = SharedString::from(readout.to_owned());
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .child(bars)
+            .child(div().flex().justify_between().children(
+                state.stats.labels.iter().enumerate().map(|(i, label)| {
+                    settings::text(("stats-axis", i), label.clone())
+                        .text_size(px(t.caption))
+                        .text_color(t.secondary)
+                }),
+            ))
+            .when(!values.is_empty(), |d| {
+                d.child(live(
+                    div()
+                        .id("stats-bucket-readout")
+                        .role(Role::Status)
+                        .aria_label(readout.clone())
+                        .text_size(px(t.caption))
+                        .text_color(if inspected.is_some() {
+                            t.text
+                        } else {
+                            t.secondary
+                        })
+                        .child(readout.clone().test_text(readout)),
+                    false,
+                ))
+            })
+            .on_children_prepainted(move |bounds, w, cx| {
+                let revealed = focused && w.last_input_was_keyboard();
+                if interaction.read(cx).revealed != revealed {
+                    interaction.update(cx, |state, _| state.revealed = revealed);
+                    if revealed && let (Some(plot), Some(readout)) = (bounds.first(), bounds.last())
+                    {
+                        w.request_autoscroll(Bounds::from_corners(
+                            plot.origin,
+                            readout.bottom_right(),
+                        ));
+                    }
+                }
+            })
+    }
 }
 
 impl View {
@@ -168,6 +334,17 @@ impl View {
                     })),
             );
         }
+        let mut months = crate::components::segmented();
+        for (i, name) in [(4usize, "This month"), (5, "Last month")] {
+            months = months.child(
+                crate::components::segment(("stats-period", i), name, i == v.period, t)
+                    .accessibility_label(format!("Monthly recap, {name}"))
+                    .disabled(self.failed.is_some())
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        s.send(UiCommand::StatsPeriod(i, generation), cx)
+                    })),
+            );
+        }
         let mut panel = div()
             .w_full()
             .pb(px(16.))
@@ -202,6 +379,15 @@ impl View {
                                 cx.listener(|s, _, _, cx| s.send(UiCommand::StatsSettings, cx)),
                             ),
                     ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_3()
+                    .child(caption("recap-heading", "Monthly recap"))
+                    .child(months),
             );
         for (i, note) in v.notes.iter().enumerate() {
             panel = panel.child(live(
@@ -222,6 +408,61 @@ impl View {
             );
         }
         if v.ready {
+            if let Some(recap) = &v.recap {
+                // Stats and Page arrive separately. Bind replay only to the matching ranked list.
+                let replay = self
+                    .page
+                    .as_ref()
+                    .filter(|p| p.kind == PageKind::Stats)
+                    .and_then(|p| {
+                        let mut tracks = p
+                            .rows
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(i, row)| match row {
+                                FlatRow::Row { row, .. } => {
+                                    row.track.as_ref().map(|t| (i, &t.video_id))
+                                }
+                                _ => None,
+                            })
+                            .peekable();
+                        let first = tracks.peek()?.0;
+                        tracks.map(|(_, id)| id).eq(&recap.songs).then_some(first)
+                    });
+                panel = panel.child(
+                    card()
+                        .child(
+                            settings::text("recap-title", recap.title.clone())
+                                .text_size(px(t.section))
+                                .font_weight(FontWeight::SEMIBOLD),
+                        )
+                        .child(settings::text("recap-insight", recap.insight.clone()))
+                        .when_some(replay, |d, row| {
+                            d.child(
+                                div().flex().child(
+                                    Button::element("recap-replay", "Replay top songs")
+                                        .tooltip("Replaces the current queue with these top songs")
+                                        .accessibility_label(format!(
+                                            "Replay top songs. Replaces the current queue. {}",
+                                            recap.title
+                                        ))
+                                        .primary()
+                                        .disabled(self.failed.is_some())
+                                        .on_click(cx.listener(move |s, _, _, cx| {
+                                            s.send(
+                                                UiCommand::Activate {
+                                                    generation,
+                                                    row,
+                                                    card: None,
+                                                },
+                                                cx,
+                                            )
+                                        })),
+                                ),
+                            )
+                        }),
+                );
+            }
             let tile = |i: usize, label: &String, value: &String| {
                 div()
                     .id(("stats-tile", i))
@@ -269,22 +510,6 @@ impl View {
                             })
                     }),
             );
-            let mut bars = div()
-                .id("stats-chart")
-                .test_support()
-                .role(Role::Group)
-                .aria_label(format!("Time listened chart. {}", v.summary))
-                .h(px(150.))
-                .flex()
-                .items_end()
-                .border_b_1()
-                .border_color(t.divider);
-            // The latest bucket (today, this week or month) stands out, as in the mockup.
-            let last = v.bars.len().saturating_sub(1);
-            for (i, (label, fraction)) in v.bars.iter().enumerate() {
-                let fill = if i == last { t.accent } else { t.unplayed };
-                bars = bars.child(activity_bar(i, label, *fraction, fill));
-            }
             let mut chart = card()
                 .flex_basis(px(320.))
                 .min_w(px(320.))
@@ -295,7 +520,7 @@ impl View {
                         .child(caption(
                             "stats-chart-title",
                             match v.period {
-                                0 | 1 => "Listening time per day",
+                                0 | 1 | 4 | 5 => "Listening time per day",
                                 2 => "Listening time per week",
                                 _ => "Listening time per month",
                             },
@@ -306,17 +531,11 @@ impl View {
                                 .text_color(t.secondary),
                         ),
                 )
-                .child(bars)
-                .child(
-                    div()
-                        .flex()
-                        .justify_between()
-                        .children(v.labels.iter().enumerate().map(|(i, label)| {
-                            settings::text(("stats-axis", i), label.clone())
-                                .text_size(px(t.caption))
-                                .text_color(t.secondary)
-                        })),
-                )
+                .child(ActivityChart {
+                    page: (self.account_epoch, generation),
+                    stats: v.clone(),
+                    tokens: t.clone(),
+                })
                 .child(settings::text("stats-summary", v.summary.clone()).text_size(px(t.label)));
             // The chart takes most of the spare width; habits fill their own row once wrapped.
             chart.style().flex_grow = Some(3.);
@@ -370,7 +589,7 @@ mod tests {
         search_actions::tests::page,
     };
     use core::prelude::v1::test;
-    use gpui_kit::base::test_support::find;
+    use gpui_kit::base::test_support::{find, texts};
     fn pop(cmd: &Commands) -> Option<UiCommand> {
         loop {
             let next = cmd.pop();
@@ -388,6 +607,73 @@ mod tests {
         });
         cx.simulate_click(bounds.center(), Modifiers::default());
     }
+    #[gpui_kit::test]
+    fn monthly_recap_actions_follow_the_current_ranked_rows(cx: &mut TestAppContext) {
+        let (v, cx, cmd, _rt) = setup(cx);
+        cx.simulate_resize(size(px(1280.), px(1100.)));
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                let mut p = page(1, 17, &["one", "two"]);
+                p.kind = PageKind::Stats;
+                for entry in &mut p.rows {
+                    if let FlatRow::Row { row, .. } = entry {
+                        row.track = Some(ytm_core::models::Track {
+                            video_id: row.id.clone(),
+                            title: row.title.clone(),
+                            artists: vec![],
+                            album: None,
+                            duration_s: None,
+                            thumbnail: None,
+                        });
+                    }
+                }
+                p.rows.insert(0, FlatRow::Stats);
+                s.apply(
+                    UiUpdate::Stats(StatsView {
+                        ready: true,
+                        period: 4,
+                        recap: Some(ytm_app_runtime::vm::stats_view::Recap {
+                            title: "Your Jan 2026 recap so far".into(),
+                            insight: "Two songs".into(),
+                            songs: vec!["one".into(), "two".into()],
+                        }),
+                        ..Default::default()
+                    }),
+                    cx,
+                );
+                s.apply(UiUpdate::Page(p), cx);
+            })
+        });
+        click(cx, ("stats-period", 5usize));
+        assert_eq!(pop(&cmd), Some(UiCommand::StatsPeriod(5, 17)));
+        cx.update(|w, _| {
+            let button = find(w, &[], &"recap-replay".into()).unwrap();
+            assert!(
+                button
+                    .label()
+                    .unwrap()
+                    .contains("Replaces the current queue")
+            );
+        });
+        click(cx, "recap-replay");
+        assert_eq!(
+            pop(&cmd),
+            Some(UiCommand::Activate {
+                generation: 17,
+                row: 1,
+                card: None
+            })
+        );
+        cx.update(|_, cx| {
+            v.update(cx, |s, cx| {
+                let mut stats = (*s.stats).clone();
+                stats.recap.as_mut().unwrap().songs.reverse();
+                s.apply(UiUpdate::Stats(stats), cx);
+            })
+        });
+        cx.update(|w, _| assert!(find(w, &[], &"recap-replay".into()).is_none()));
+    }
+
     #[gpui_kit::test]
     fn stats_periods_commands_readiness_and_account_reset(cx: &mut TestAppContext) {
         let (v, cx, cmd, _rt) = setup(cx);
@@ -617,6 +903,146 @@ mod tests {
             assert_eq!(node.value(), node.label());
         }
     }
+    fn chart_fixture(period: usize) -> StatsView {
+        let count = [7, 30, 52, 60][period];
+        let mut bars: Vec<_> = (0..count)
+            .map(|i| {
+                (
+                    format!("Bucket {i}: {i} min"),
+                    i as f32 / (count - 1) as f32,
+                )
+            })
+            .collect();
+        if period == 3 {
+            bars[0].0 = "Before Jan 2022 (24 months): 0 min".into();
+        }
+        StatsView {
+            period,
+            ready: true,
+            bars,
+            tiles: (0..8).map(|i| (format!("Tile {i}"), "2".into())).collect(),
+            summary: "Busiest bucket: 2 min".into(),
+            can_export: true,
+            ..Default::default()
+        }
+    }
+
+    fn mount_chart(view: &Entity<View>, cx: &mut VisualTestContext, stats: StatsView) {
+        cx.update(|_, cx| {
+            view.update(cx, |s, cx| {
+                let mut p = page(1, 1, &[]);
+                p.kind = PageKind::Stats;
+                p.rows = vec![FlatRow::Stats];
+                s.apply(UiUpdate::Stats(stats), cx);
+                s.apply(UiUpdate::Page(p), cx);
+            })
+        });
+    }
+
+    fn expect_readout(cx: &mut VisualTestContext, expected: &str) {
+        cx.update(|w, _| {
+            assert!(
+                texts(w).iter().any(|text| {
+                    text.visible()
+                        && text.path().last() == Some(&"stats-bucket-readout".into())
+                        && text.text() == expected
+                }),
+                "expected visible chart readout {expected:?}",
+            );
+        });
+    }
+
+    #[gpui_kit::test]
+    fn stats_chart_pointer_reads_zero_height_and_dense_buckets(cx: &mut TestAppContext) {
+        let (view, cx, _cmd, _rt) = setup(cx);
+        cx.simulate_resize(size(px(1280.), px(1000.)));
+        mount_chart(&view, cx, chart_fixture(0));
+        expect_readout(cx, CHART_HINT);
+        for period in 0..4 {
+            let stats = chart_fixture(period);
+            cx.update(|_, cx| view.update(cx, |s, cx| s.apply(UiUpdate::Stats(stats.clone()), cx)));
+            let last = stats.bars.len() - 1;
+            for i in [0, last] {
+                let position = cx.update(|w, _| {
+                    let bar = find(w, &[], &("stats-bar", i).into()).unwrap();
+                    assert_eq!(bar.value(), Some(stats.bars[i].0.as_str()));
+                    bar.bounds().center()
+                });
+                cx.simulate_mouse_move(position, None, Modifiers::default());
+                expect_readout(cx, &stats.bars[i].0);
+            }
+        }
+        let mut stats = chart_fixture(3);
+        let last = stats.bars.len() - 1;
+        stats.bars[last].0 = "This month: 1 h 3 min".into();
+        cx.update(|_, cx| view.update(cx, |s, cx| s.apply(UiUpdate::Stats(stats), cx)));
+        expect_readout(cx, CHART_HINT);
+        let (inside, outside) = cx.update(|w, _| {
+            let bar = find(w, &[], &("stats-bar", last).into()).unwrap().bounds();
+            let chart = find(w, &[], &"stats-chart".into()).unwrap().bounds();
+            (bar.center(), point(chart.right() + px(4.), bar.center().y))
+        });
+        cx.simulate_mouse_move(inside, None, Modifiers::default());
+        expect_readout(cx, "This month: 1 h 3 min");
+        cx.simulate_mouse_move(outside, None, Modifiers::default());
+        expect_readout(cx, CHART_HINT);
+    }
+
+    #[gpui_kit::test]
+    fn stats_chart_keyboard_uses_one_stop_and_resets_on_period_or_data_change(
+        cx: &mut TestAppContext,
+    ) {
+        let (view, cx, cmd, _rt) = setup(cx);
+        cx.simulate_resize(size(px(900.), px(600.)));
+        let mut stats = chart_fixture(3);
+        mount_chart(&view, cx, stats.clone());
+        let chart_focused = |cx: &mut VisualTestContext| {
+            cx.update(|w, _| find(w, &[], &"stats-chart".into()).unwrap().focused() == Some(true))
+        };
+        for _ in 0..64 {
+            if chart_focused(cx) {
+                break;
+            }
+            full_key(cx, "tab");
+        }
+        assert!(chart_focused(cx));
+        expect_readout(cx, "Bucket 59: 59 min");
+        full_key(cx, "left");
+        expect_readout(cx, "Bucket 58: 58 min");
+        full_key(cx, "ctrl-right");
+        assert_eq!(
+            pop(&cmd),
+            Some(UiCommand::Shortcut(
+                ytm_app_runtime::shortcuts::Action::Next
+            ))
+        );
+        expect_readout(cx, "Bucket 58: 58 min");
+        full_key(cx, "right");
+        full_key(cx, "right");
+        expect_readout(cx, "Bucket 59: 59 min");
+
+        full_key(cx, "left");
+        stats.period = 2;
+        cx.update(|_, cx| view.update(cx, |s, cx| s.apply(UiUpdate::Stats(stats.clone()), cx)));
+        expect_readout(cx, "Bucket 59: 59 min");
+        full_key(cx, "left");
+        stats.bars[59].0 = "This week: 1 h 3 min".into();
+        cx.update(|_, cx| view.update(cx, |s, cx| s.apply(UiUpdate::Stats(stats), cx)));
+        assert!(chart_focused(cx));
+        expect_readout(cx, "This week: 1 h 3 min");
+        full_key(cx, "tab");
+        assert!(!chart_focused(cx));
+        cx.update(|w, _| {
+            for i in 0..60usize {
+                assert_eq!(
+                    find(w, &[], &("stats-bar", i).into()).unwrap().focused(),
+                    None,
+                    "bucket {i} must have no focus handle",
+                );
+            }
+        });
+    }
+
     #[gpui_kit::test]
     fn stats_shortcut_unmounts_now_playing_and_choice_escape_restores_focus(
         cx: &mut TestAppContext,

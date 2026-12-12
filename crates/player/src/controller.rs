@@ -16,7 +16,13 @@ use crate::play_log::{PlayLog, PlayTracker};
 use ytm_core::history::Outcome;
 
 use crate::events::{EndReason, PlaybackState, PlayerEvent};
-use crate::queue::{Advance, Queue, QueueItem, QueueSnapshot, Removed, Repeat, ShuffleMode};
+use crate::queue::{Advance, Queue, QueueItem, QueueSnapshot, Repeat, ShuffleMode};
+
+mod session;
+mod transitions;
+use session::SessionActions;
+pub use transitions::SleepTimer;
+use transitions::Transitions;
 
 /// Spec §8: after this many unplayable tracks in a row, pause instead of burning the queue.
 pub const MAX_CONSECUTIVE_FAILURES: u32 = 3;
@@ -40,7 +46,19 @@ pub trait Engine: Send + Sync + 'static {
     fn clear_next(&self) -> Result<(), String>;
     fn set_paused(&self, paused: bool) -> Result<(), String>;
     fn seek(&self, secs: f64) -> Result<(), String>;
+    /// Seek only if this native entry is still playing at the write. Fail closed
+    /// on engines without an atomic guard. False means no seek was issued.
+    fn seek_entry(&self, _entry: i64, _secs: f64) -> Result<bool, String> {
+        Ok(false)
+    }
     fn stop(&self) -> Result<(), String>;
+    /// Temporary linear attenuation, scoped to this native playlist entry.
+    fn set_fade(&self, _entry: i64, _amplitude: f64) -> Result<(), String> {
+        Ok(())
+    }
+    fn fade_position(&self) -> Option<f64> {
+        None
+    }
     /// The engine's current volume and mute, read now; `None` where the read fails.
     fn audio(&self) -> (Option<f64>, Option<bool>) {
         (None, None)
@@ -128,11 +146,20 @@ pub enum Command {
     SetDiscoverySignals(Arc<crate::DiscoverySignals>),
     CycleRepeat,
     SetRepeat(Repeat),
+    SetSleepTimer(SleepTimer),
+    SetTrackFade(bool),
+    ResetPlaybackOptions,
+    UndoQueueEdit(u64),
+    ResumeSession(u64),
     SetListeningHistory(bool),
     SetHistoryScope(Option<u64>),
     TogglePause,
     SetPaused(bool),
     Seek(f64),
+    SeekEntry {
+        entry: u64,
+        seconds: f64,
+    },
     /// Stops playback, waits for in-flight work, then acknowledges.
     Shutdown(oneshot::Sender<()>),
     /// Drain already queued player events and internal results before acknowledging.
@@ -199,6 +226,12 @@ pub enum Notice {
 /// Authoritative event stream for UI and integrations.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlaybackEvent {
+    PlaybackOptions {
+        sleep: SleepTimer,
+        fade: bool,
+        undo: Option<u64>,
+        resume: Option<(u64, f64)>,
+    },
     AudioStudioFailed(bool),
     TrackChanged(Option<QueueItem>),
     State(PlaybackStatus),
@@ -286,6 +319,8 @@ pub fn spawn<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore>(
     queue.set_shuffle_mode(deps.shuffle_mode);
     let play_tracker = PlayTracker::new(deps.play_log.clone());
     let actor = Actor {
+        session: SessionActions::default(),
+        transitions: Transitions::default(),
         play_tracker,
         queue,
         deps,
@@ -365,10 +400,13 @@ struct Prepared {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RetiredKind {
     Load,
-    Prepared,
+    /// Only this native predecessor can need gapless repair. End cancels it outright.
+    Prepared(Option<i64>),
 }
 
 struct Actor<E, S, R, H, Q> {
+    session: SessionActions,
+    transitions: Transitions,
     play_tracker: PlayTracker,
     deps: Deps<E, S, R, H, Q>,
     queue: Queue,
@@ -415,15 +453,18 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
         // (older) events are consumed, so they can't overwrite the fresh read.
         let mut audio_stale = false;
         loop {
+            let fade_tick = self.update_fade();
             let history_checkpoint = self.play_tracker.deadline();
             tokio::select! {
+                _ = async { tokio::time::sleep_until(fade_tick.unwrap()).await }, if fade_tick.is_some() => {},
                 command = commands.recv() => match command {
                     Some(Command::Shutdown(ack)) => {
                         self.shutdown().await;
                         let _ = ack.send(());
                         return;
                     }
-                    Some(Command::Sync(ack)) => {
+                    // A queued gapless start takes precedence over a seek for the old entry.
+                    Some(command @ (Command::Sync(_) | Command::SeekEntry { .. })) => {
                         loop {
                             match player.try_recv() {
                                 Ok(event) => self.on_player(event),
@@ -434,8 +475,12 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                         if std::mem::take(&mut audio_stale) {
                             self.on_command(Command::ReportAudio);
                         }
-                        while let Ok(message) = internal.try_recv() { self.on_internal(message); }
-                        let _ = ack.send(());
+                        if let Command::Sync(ack) = command {
+                            while let Ok(message) = internal.try_recv() { self.on_internal(message); }
+                            let _ = ack.send(());
+                        } else {
+                            self.on_command(command);
+                        }
                     }
                     Some(command) => self.on_command(command),
                     None => {
@@ -487,6 +532,9 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 });
                 // The snapshot carries no audio state: its stream starts with it instead.
                 self.on_command(Command::ReportAudio);
+                if self.transitions.touched {
+                    self.report_options();
+                }
             }
             Command::ReportAudio => {
                 // Read from the engine: this controller may itself have lagged past an event.
@@ -503,6 +551,7 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             Command::SetDj { on, generation } => {
                 self.dj_generation = generation;
                 if self.dj_on != on {
+                    self.discard_undo();
                     self.dj_on = on;
                     self.queue_generation = self.queue_generation.wrapping_add(1);
                     if !on {
@@ -537,6 +586,7 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                     self.emit_queue();
                     return;
                 }
+                self.discard_undo();
                 if play_now {
                     self.queue.remove_upcoming_non_dj();
                 }
@@ -566,14 +616,8 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 self.queue.set_repeat(Repeat::Off);
                 self.replace_queue(vec![track], 0, 0.0, true);
             }
-            Command::PlayNext(tracks) => {
-                self.queue.play_next(tracks);
-                self.after_edit();
-            }
-            Command::Add(tracks) => {
-                self.queue.add(tracks);
-                self.after_edit();
-            }
+            Command::PlayNext(tracks) => self.manual_edit(|q| q.play_next(tracks)),
+            Command::Add(tracks) => self.manual_edit(|q| q.add(tracks)),
             Command::Next => {
                 if self.queue.advance(Advance::Skip).is_some() {
                     self.switch_track();
@@ -581,11 +625,11 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             }
             Command::Previous => {
                 if self.playing.is_some() && self.position > RESTART_THRESHOLD_SECS {
-                    self.seek(0.0);
+                    self.seek(0.0, None);
                 } else if self.queue.previous().is_some() {
                     self.switch_track();
                 } else {
-                    self.seek(0.0);
+                    self.seek(0.0, None);
                 }
             }
             Command::Jump(entry) => {
@@ -593,8 +637,9 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                     self.switch_track();
                 }
             }
-            Command::Remove(entry) => match self.queue.remove(entry) {
-                Removed::Current => {
+            Command::Remove(entry) => {
+                if self.queue.current().is_some_and(|i| i.entry == entry) {
+                    self.queue.remove(entry);
                     self.leave_current(Outcome::Skipped);
                     self.failures = 0;
                     self.after_edit();
@@ -603,18 +648,28 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                     } else {
                         self.stop_playback();
                     }
-                }
-                Removed::Other => self.after_edit(),
-                Removed::NotFound => {}
-            },
-            Command::Move { from, to } => {
-                if self.queue.move_item(from, to) {
-                    self.after_edit();
+                } else if self.queue.position_of(entry).is_some() {
+                    self.manual_edit(|q| {
+                        q.remove(entry);
+                    });
                 }
             }
-            Command::Clear => {
-                self.queue.clear();
-                self.after_edit();
+            Command::Move { from, to } => {
+                if from < self.queue.items().len() && to < self.queue.items().len() {
+                    self.manual_edit(|q| {
+                        q.move_item(from, to);
+                    });
+                }
+            }
+            Command::Clear => self.manual_edit(Queue::clear),
+            Command::UndoQueueEdit(token) => self.undo_queue_edit(token),
+            Command::ResumeSession(token) => {
+                if self.session.resume.is_some_and(|(id, _)| id == token)
+                    && self.want_paused
+                    && !self.is_playing
+                {
+                    self.set_paused(false);
+                }
             }
             Command::ToggleShuffle => {
                 self.on_command(Command::SetShuffle(!self.queue.is_shuffled()));
@@ -628,6 +683,9 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 self.on_command(Command::SetRepeat(repeat));
             }
             Command::SetShuffle(on) => {
+                if on != self.queue.is_shuffled() {
+                    self.discard_undo();
+                }
                 if on {
                     self.queue.shuffle();
                 } else {
@@ -638,6 +696,7 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             Command::SetDiscoverySignals(signals) => self.queue.set_discovery_signals(signals),
             Command::SetShuffleMode(mode) => {
                 if self.queue.shuffle_mode() != mode {
+                    self.discard_undo();
                     self.deps.shuffle_mode = mode;
                     self.queue.set_shuffle_mode(mode);
                     if self.queue.is_shuffled() {
@@ -648,12 +707,30 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 }
             }
             Command::SetRepeat(repeat) => {
+                if self.queue.repeat() != repeat {
+                    self.discard_undo();
+                }
                 self.queue.set_repeat(repeat);
                 self.after_edit();
             }
+            Command::SetSleepTimer(timer) => self.set_sleep_timer(timer),
+            Command::SetTrackFade(on) => {
+                self.transitions.fade = on;
+                self.transitions.fade_in &= on;
+                self.report_options();
+            }
+            Command::ResetPlaybackOptions => {
+                self.session.undo = None;
+                self.session.resume = None;
+                self.session.restoring = None;
+                self.transitions.fade = false;
+                self.transitions.fade_in = false;
+                self.set_sleep_timer(SleepTimer::Off);
+            }
             Command::TogglePause => self.set_paused(!self.want_paused),
             Command::SetPaused(paused) => self.set_paused(paused),
-            Command::Seek(secs) => self.seek(secs),
+            Command::Seek(secs) => self.seek(secs, None),
+            Command::SeekEntry { entry, seconds } => self.seek(seconds, Some(entry)),
             Command::Shutdown(_) | Command::Sync(_) => unreachable!("handled in run"),
         }
     }
@@ -728,6 +805,7 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 self.after_edit();
                 if self.queue.current().is_some() {
                     self.start_current(position, true);
+                    self.session.restoring = Some(position);
                 } else {
                     self.emit(PlaybackEvent::Notice(Notice::NothingToRestore));
                 }
@@ -772,6 +850,9 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
     }
 
     fn set_paused(&mut self, paused: bool) {
+        if !paused {
+            self.discard_resume();
+        }
         self.want_paused = paused;
         if self.playing.is_some() {
             match self.deps.engine.set_paused(paused) {
@@ -784,13 +865,30 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
         }
     }
 
-    fn seek(&mut self, secs: f64) {
-        if self.playing.is_some()
-            && secs.is_finite()
-            && secs >= 0.0
-            && let Err(e) = self.deps.engine.seek(secs)
-        {
-            self.engine_error("seek", &e);
+    fn seek(&mut self, secs: f64, entry: Option<u64>) {
+        let Some(playing) = &self.playing else { return };
+        if !secs.is_finite() || secs < 0.0 {
+            return;
+        }
+        let result = if let Some(entry) = entry {
+            if !playing.started
+                || playing.entry != entry
+                || self.queue.current().map(|item| item.entry) != Some(entry)
+            {
+                return;
+            }
+            self.deps.engine.seek_entry(playing.player_id, secs)
+        } else {
+            self.deps.engine.seek(secs).map(|()| true)
+        };
+        match result {
+            Ok(true) => {
+                self.discard_resume();
+                self.transitions.fade_in = false;
+                self.transitions.seeking = true;
+            }
+            Ok(false) => {}
+            Err(e) => self.engine_error("seek", &e),
         }
     }
 
@@ -813,6 +911,8 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
         self.play_tracker.state(PlaybackState::Loading);
         self.is_playing = false;
         if recovering {
+            self.discard_resume();
+            self.reset_track_fade();
             if let Some(p) = self.playing.take() {
                 self.retire(p.player_id, RetiredKind::Load);
                 self.recovering_play = Some(p);
@@ -857,6 +957,10 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
     /// Prepares the next entry in the player (gapless), replacing a stale one.
     fn prefetch(&mut self) {
         self.prefetch_ticket += 1;
+        if self.transitions.at_end() {
+            self.drop_prepared();
+            return;
+        }
         if self.playing.is_none() {
             return;
         }
@@ -963,11 +1067,13 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                     Ok(stream) => {
                         match self.deps.engine.load(&stream, start_secs, self.want_paused) {
                             Ok(player_id) => {
+                                self.transitions.duration = stream.duration_s;
                                 if recovered {
                                     self.needs_recover.remove(&entry);
                                 }
                                 let reported =
                                     self.recovering_play.take().is_some_and(|p| p.reported);
+                                self.retire_prepared(); // load replaces the entire player playlist.
                                 self.playing = Some(Playing {
                                     video_id: self
                                         .queue
@@ -983,7 +1089,6 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                                     started: false,
                                 });
                                 self.position = start_secs;
-                                self.retire_prepared(); // load replaces the entire player playlist.
                                 if self.want_paused {
                                     self.emit(PlaybackEvent::State(PlaybackStatus::Paused));
                                 }
@@ -1051,11 +1156,18 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                     && secs >= 0.0
                 {
                     self.play_tracker.position(secs);
+                    self.transitions.seeking = false;
                     self.position = secs;
                     self.emit(PlaybackEvent::Position { secs });
                 }
             }
-            PlayerEvent::Duration { secs } => self.emit(PlaybackEvent::Duration { secs }),
+            PlayerEvent::Duration { secs } => {
+                if self.playing.as_ref().is_some_and(|p| p.started) && secs.is_finite() && secs > 0.
+                {
+                    self.transitions.duration = Some(secs);
+                }
+                self.emit(PlaybackEvent::Duration { secs });
+            }
             PlayerEvent::Seeked => self.emit(PlaybackEvent::Seeked),
             PlayerEvent::Volume(v) => {
                 self.volume = Some(v);
@@ -1077,18 +1189,22 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             p.started = true;
             return;
         }
+        if self.prepared.as_ref().is_some_and(|p| {
+            p.player_id == player_id
+                && (self.playing.is_none()
+                    || self.transitions.at_end()
+                    || self.queue.peek_next().map(|i| i.entry) != Some(p.entry))
+        }) {
+            self.retire_prepared();
+        }
         let Some(prepared) = self.prepared.take_if(|p| p.player_id == player_id) else {
-            if self.retired.contains(&(player_id, RetiredKind::Prepared)) {
-                self.on_stale_prepared_start();
+            if let Some((_, RetiredKind::Prepared(owner))) =
+                self.retired.iter().find(|(id, _)| *id == player_id)
+            {
+                self.on_stale_prepared_start(*owner);
             }
             return; // Retired loads and unknown ids cannot change the current play.
         };
-        if self.playing.is_none() || self.queue.peek_next().map(|i| i.entry) != Some(prepared.entry)
-        {
-            self.retire(player_id, RetiredKind::Prepared);
-            self.on_stale_prepared_start();
-            return;
-        }
         self.leave_current(Outcome::Completed);
         let landed = self.queue.advance(Advance::Natural).is_some();
         let Some(item) = self.queue.current().filter(|_| landed).cloned() else {
@@ -1104,17 +1220,22 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             started: true,
         });
         self.position = 0.0;
+        self.transitions.fade_in = self.transitions.fade;
         self.emit(PlaybackEvent::TrackChanged(Some(item)));
         self.after_edit();
     }
 
-    fn on_stale_prepared_start(&mut self) {
-        // Stop, sign-out and the failure pause all retire the current play.
-        if self.playing.is_some() {
+    fn on_stale_prepared_start(&mut self, owner: Option<i64>) {
+        let Some(play) = &self.playing else {
+            // Stop the orphaned native start without invalidating a pending recovery.
+            if let Err(e) = self.deps.engine.stop() {
+                self.engine_error("stop", &e);
+            }
+            return;
+        };
+        if owner == Some(play.player_id) && !self.transitions.at_end() {
             self.reset_playback();
             self.advance_natural();
-        } else if let Err(e) = self.deps.engine.stop() {
-            self.engine_error("stop", &e);
         }
     }
 
@@ -1122,15 +1243,19 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
         if self.playing.as_ref().map(|p| p.player_id) != Some(player_id) {
             // The prefetched entry failed before it started: never reuse its URL.
             if matches!(reason, EndReason::Error(_))
-                && let Some(p) = self.prepared.take_if(|p| p.player_id == player_id)
+                && let Some(p) = self.prepared.as_ref().filter(|p| p.player_id == player_id)
             {
-                self.retire(p.player_id, RetiredKind::Prepared);
                 self.needs_recover.insert(p.entry);
+                self.retire_prepared();
             }
             return;
         }
         match reason {
             EndReason::Eof => {
+                if self.transitions.at_end() {
+                    self.pause_at_end();
+                    return;
+                }
                 self.play_tracker.finish(Outcome::Completed);
                 if self.prepared.is_some() {
                     let tx = self.internal.clone();
@@ -1156,16 +1281,22 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 }
             }
             EndReason::Stopped => {
+                self.discard_resume();
                 self.play_tracker.finish(Outcome::Stopped);
             }
         }
     }
 
     fn advance_natural(&mut self) {
+        if self.transitions.at_end() {
+            self.pause_at_end();
+            return;
+        }
         self.leave_current(Outcome::Completed);
         if self.queue.advance(Advance::Natural).is_some() {
             self.after_edit();
             self.start_current(0.0, self.want_paused);
+            self.transitions.fade_in = self.transitions.fade;
         } else {
             self.stop_playback();
         }
@@ -1181,6 +1312,7 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
             PlaybackState::Idle => return, // the controller reports Stopped itself
             PlaybackState::Loading => PlaybackStatus::Loading,
             PlaybackState::Playing => {
+                self.discard_resume();
                 self.failures = 0;
                 if let Some(p) = self.playing.as_mut().filter(|p| !p.reported) {
                     p.reported = true;
@@ -1193,7 +1325,15 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
                 }
                 PlaybackStatus::Playing
             }
-            PlaybackState::Paused => PlaybackStatus::Paused,
+            PlaybackState::Paused => {
+                if self.want_paused
+                    && let Some(position) = self.session.restoring.take()
+                {
+                    self.session.resume = Some((self.load_ticket, position));
+                    self.report_options();
+                }
+                PlaybackStatus::Paused
+            }
             PlaybackState::Buffering => PlaybackStatus::Buffering,
         };
         self.emit(PlaybackEvent::State(status));
@@ -1251,6 +1391,13 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
 
     /// Finalize a logical play, including one whose recovery is still pending.
     fn leave_current(&mut self, outcome: Outcome) {
+        self.discard_undo();
+        self.discard_resume();
+        self.reset_track_fade();
+        if self.transitions.at_end() {
+            self.transitions.sleep = SleepTimer::Off;
+            self.report_options();
+        }
         self.play_tracker.finish(outcome);
         self.is_playing = false;
         if let Some(p) = self.playing.take().or_else(|| self.recovering_play.take()) {
@@ -1271,7 +1418,12 @@ impl<E: Engine, S: Streams, R: Radio, H: History, Q: QueueStore> Actor<E, S, R, 
 
     fn retire_prepared(&mut self) {
         if let Some(p) = self.prepared.take() {
-            self.retire(p.player_id, RetiredKind::Prepared);
+            let owner = self
+                .playing
+                .as_ref()
+                .filter(|_| !self.transitions.at_end())
+                .map(|p| p.player_id);
+            self.retire(p.player_id, RetiredKind::Prepared(owner));
         }
     }
 

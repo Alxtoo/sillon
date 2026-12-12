@@ -5,9 +5,21 @@ param([string]$EvidenceDirectory)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName PresentationCore
 $assets = Join-Path $PSScriptRoot '../crates/app/assets'
-[xml]$svg = Get-Content -LiteralPath (Join-Path $assets 'app.svg') -Raw
+[xml]$svg = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../assets/icon.svg') -Raw
 if ($svg.svg.viewBox -ne '0 0 256 256') { throw 'Expected a 256 px SVG viewBox.' }
+# Axe is a single closed contour. WPF understands its SVG arc commands.
+$geometry = [Windows.Media.Geometry]::Parse($svg.svg.path.d)
+$figures = $geometry.GetFlattenedPathGeometry(0.02, [Windows.Media.ToleranceType]::Absolute).Figures
+if ($figures.Count -ne 1 -or !$figures[0].IsClosed) { throw 'Expected one closed icon path.' }
+$ink = [System.Drawing.ColorTranslator]::FromHtml($svg.svg.path.fill)
+$vertices = @($figures[0].StartPoint) + @(foreach ($segment in $figures[0].Segments) {
+    if ($segment -is [Windows.Media.LineSegment]) { $segment.Point } else { $segment.Points }
+})
+[System.Drawing.PointF[]]$points = foreach ($p in $vertices) {
+    [System.Drawing.PointF]::new($p.X, $p.Y)
+}
 $sizes = @(16, 20, 24, 32, 40, 48, 64, 256)
 if ($EvidenceDirectory) {
     New-Item -ItemType Directory -Force -Path $EvidenceDirectory | Out-Null
@@ -18,35 +30,18 @@ function Render-Mark([int]$size) {
     $graphics = [System.Drawing.Graphics]::FromImage($large)
     try {
         $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
         $graphics.ScaleTransform($size * 4 / 256, $size * 4 / 256)
-        # The design source uses only circles and polygons; reject unsupported shapes.
-        foreach ($shape in $svg.svg.ChildNodes) {
-            switch ($shape.LocalName) {
-                'circle' {
-                    [single]$r = $shape.r
-                    [single]$x = [single]$shape.cx - $r
-                    [single]$y = [single]$shape.cy - $r
-                    if ($shape.fill -ne 'none') {
-                        $brush = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml($shape.fill))
-                        try { $graphics.FillEllipse($brush, $x, $y, 2 * $r, 2 * $r) }
-                        finally { $brush.Dispose() }
-                    } else {
-                        $pen = [System.Drawing.Pen]::new([System.Drawing.ColorTranslator]::FromHtml($shape.stroke), [single]$shape.'stroke-width')
-                        try { $graphics.DrawEllipse($pen, $x, $y, 2 * $r, 2 * $r) }
-                        finally { $pen.Dispose() }
-                    }
-                }
-                'polygon' {
-                    [System.Drawing.PointF[]]$points = foreach ($pair in $shape.points.Split(' ')) {
-                        $xy = $pair.Split(',')
-                        [System.Drawing.PointF]::new([single]$xy[0], [single]$xy[1])
-                    }
-                    $brush = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml($shape.fill))
-                    try { $graphics.FillPolygon($brush, $points) }
-                    finally { $brush.Dispose() }
-                }
-                default { throw "Unsupported SVG shape: $($shape.LocalName)" }
-            }
+        # Keep the outline inside the silhouette so the slit stays open even at 16 px.
+        $brush = [System.Drawing.SolidBrush]::new($ink)
+        $rim = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(234, 239, 246), [Math]::Max(2.0, 0.8 * 256 / $size))
+        try {
+            $rim.Alignment = [System.Drawing.Drawing2D.PenAlignment]::Inset
+            $graphics.FillPolygon($brush, $points)
+            $graphics.DrawPolygon($rim, $points)
+        } finally {
+            $rim.Dispose()
+            $brush.Dispose()
         }
         $bitmap = [System.Drawing.Bitmap]::new($size, $size)
         $scaled = [System.Drawing.Graphics]::FromImage($bitmap)

@@ -203,6 +203,8 @@ impl Session {
             assert_eq!(row.subtitle, item.track.artist_line());
             assert_eq!(row.thumbnail, item.track.thumbnail);
             assert_eq!(row.suggested, item.suggested);
+            assert_eq!(row.dj, item.dj);
+            assert_eq!(row.duration_s, item.track.duration_s);
             assert_eq!(row.current, q.current == Some(from + index));
         }
     }
@@ -356,6 +358,64 @@ async fn scenario(prefix: usize) {
         Some(&ordinary),
         "explicit Stop still keeps ordinary queued tracks"
     );
+    session.close().await;
+}
+
+#[tokio::test]
+async fn timed_dj_plays_only_the_preview_and_never_tops_up_after_advancing() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut session = Session::new(&dir.path().join("timed.db"));
+    session
+        .commands
+        .send(UiCommand::NavKey("dj".into()))
+        .unwrap();
+    session
+        .until("preview", |s| s.dj().is_some_and(|v| v.ready && !v.busy))
+        .await;
+    session.action("lock");
+    session
+        .until("locked", |s| s.dj().is_some_and(|v| !v.busy && v.locked[0]))
+        .await;
+    let locked = session.dj().unwrap().preview[0].track.clone();
+    session
+        .commands
+        .send(UiCommand::Dj(
+            "duration".into(),
+            15,
+            session.dj().unwrap().revision,
+        ))
+        .unwrap();
+    session
+        .until("timed preview", |s| {
+            s.dj().is_some_and(|v| v.minutes == 15 && !v.busy)
+        })
+        .await;
+    let plan = session
+        .dj()
+        .unwrap()
+        .preview
+        .into_iter()
+        .map(|p| p.track)
+        .collect::<Vec<_>>();
+    assert_eq!(plan.len(), 5);
+    assert_eq!(plan[0], locked);
+    session.action("toggle");
+    for current in 0..5 {
+        if current > 0 {
+            session.commands.send(UiCommand::Next).unwrap();
+        }
+        session
+            .until("timed mix playing", |s| {
+                s.queue.as_ref().is_some_and(|q| q.current == Some(current))
+                    && s.dj().is_some_and(|v| {
+                        v.on && !v.busy && v.estimate.contains(&format!("{} already", 5 - current))
+                    })
+            })
+            .await;
+        let q = session.queue.as_ref().unwrap();
+        assert!(q.items.iter().all(|i| i.dj));
+        assert!(q.items.iter().map(|i| &i.track).eq(&plan));
+    }
     session.close().await;
 }
 
