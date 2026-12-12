@@ -33,7 +33,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(120);
 const FIRST_CHECK: Duration = Duration::from_secs(15);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
-/// Inno Setup flags for a silent per-user upgrade. `/RELAUNCH` is ours (packaging/installer.iss):
+/// Inno Setup flags for a silent per-user install or upgrade. `/RELAUNCH` is ours (packaging/installer.iss):
 /// Setup waits for this app to exit, then starts the new version.
 pub const INSTALLER_ARGS: [&str; 4] = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH"];
 pub const PUBLIC_KEY_TEXT: &str = include_str!("updates/public_key.txt");
@@ -46,7 +46,7 @@ pub const APP_EXE: &str = "ytm-revamped-gpui.exe";
 const ATTEMPT_PREFIX: &str = "attempt-";
 const SETUP_EXE: &str = "sillon-update-setup.exe";
 const SETUP_LOG: &str = "sillon-update-setup.log";
-/// "<version>\n<Setup log path>", written before Setup starts and read on the next start.
+/// The version, with a second line "windows" for a handoff from a portable copy.
 const HANDOFF_MARKER: &str = "pending-update.txt";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,7 +60,8 @@ pub enum Error {
     Signature,
     NoKey,
     Changed,
-    Portable,
+    Registration,
+    AlreadyInstalled,
     Profile,
     OtherInstance,
     Io(String),
@@ -90,9 +91,13 @@ impl std::fmt::Display for Error {
                 f,
                 "The available update changed. Check again before installing."
             ),
-            Self::Portable => write!(
+            Self::Registration => write!(
                 f,
-                "This is a portable copy; download the new version from Releases."
+                "Could not verify the Windows installation. Check it before installing from Releases."
+            ),
+            Self::AlreadyInstalled => write!(
+                f,
+                "The same or a newer version of Sillon is already installed on Windows."
             ),
             Self::Profile => write!(
                 f,
@@ -144,6 +149,14 @@ pub fn redirect_allowed(previous: usize, next: &Url) -> bool {
 
 /// `Ok(None)`: the release is not newer than `current`.
 pub fn parse_manifest(bytes: &[u8], current: &Version) -> Result<Option<Manifest>, Error> {
+    parse_release(bytes, current, false)
+}
+
+fn parse_release(
+    bytes: &[u8],
+    current: &Version,
+    include_current: bool,
+) -> Result<Option<Manifest>, Error> {
     if bytes.len() > MAX_MANIFEST {
         return Err(Error::Manifest("it is too large"));
     }
@@ -163,12 +176,15 @@ pub fn parse_manifest(bytes: &[u8], current: &Version) -> Result<Option<Manifest
         return Err(Error::Manifest("the signature is malformed"));
     }
     // Precedence ignores build metadata: 0.1.2+repack is not an update to 0.1.2.
-    Ok(version.cmp_precedence(current).is_gt().then_some(Manifest {
-        version,
-        url,
-        signature: raw.signature,
-        notes: raw.notes,
-    }))
+    let order = version.cmp_precedence(current);
+    Ok(
+        (order.is_gt() || (include_current && order.is_eq())).then_some(Manifest {
+            version,
+            url,
+            signature: raw.signature,
+            notes: raw.notes,
+        }),
+    )
 }
 
 pub fn current_version() -> Version {
@@ -238,12 +254,14 @@ pub fn confirmed<'a>(
 /// Setup upgrades `<registered folder>\ytm-revamped-gpui.exe`; any other file is a portable copy,
 /// however its folder name is spelled.
 pub fn installed_here(registered: Option<&Path>, exe: &Path) -> bool {
-    registered.is_some_and(|dir| !dir.as_os_str().is_empty() && same_file(&dir.join(APP_EXE), exe))
+    registered.is_some_and(|dir| {
+        !dir.as_os_str().is_empty() && same_file(&dir.join(APP_EXE), exe) == Some(true)
+    })
 }
 
 /// The same file (volume serial and file index), not just an equal-looking path.
 #[cfg(windows)]
-fn same_file(a: &Path, b: &Path) -> bool {
+fn same_file(a: &Path, b: &Path) -> Option<bool> {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Storage::FileSystem::{
@@ -260,47 +278,122 @@ fn same_file(a: &Path, b: &Path) -> bool {
             info.nFileIndexLow,
         ))
     };
-    matches!((id(a), id(b)), (Some(x), Some(y)) if x == y)
+    Some(id(a)? == id(b)?)
 }
 
 #[cfg(not(windows))]
-fn same_file(a: &Path, b: &Path) -> bool {
-    matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
+fn same_file(a: &Path, b: &Path) -> Option<bool> {
+    Some(a.canonicalize().ok()? == b.canonicalize().ok()?)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Installation {
+    portable: bool,
+    registered: Option<Version>,
+}
+
+impl Installation {
+    fn registered(dir: &Path, display_version: &str, exe: &Path) -> Result<Self, Error> {
+        if !dir.is_absolute() {
+            return Err(Error::Registration);
+        }
+        let version = Version::parse(display_version).map_err(|_| Error::Registration)?;
+        let portable = !same_file(&dir.join(APP_EXE), exe).ok_or(Error::Registration)?;
+        // A renamed executable in the install directory still shares the files Setup replaces.
+        if portable
+            && dir.canonicalize().map_err(|_| Error::Registration)?
+                == exe
+                    .parent()
+                    .ok_or(Error::Registration)?
+                    .canonicalize()
+                    .map_err(|_| Error::Registration)?
+        {
+            return Err(Error::Registration);
+        }
+        Ok(Self {
+            portable,
+            registered: Some(version),
+        })
+    }
+
+    fn check(&self, portable: bool, target: &Version) -> Result<(), Error> {
+        if self.portable != portable {
+            return Err(Error::Changed);
+        }
+        if self
+            .registered
+            .as_ref()
+            .is_some_and(|v| !target.cmp_precedence(v).is_gt())
+        {
+            return Err(Error::AlreadyInstalled);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(windows)]
-fn registered_dir() -> Option<PathBuf> {
-    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
-    use windows::core::HSTRING;
-    let mut buffer = vec![0u16; 1024];
-    let mut size = (buffer.len() * 2) as u32;
-    // SAFETY: the buffer outlives the call and `size` is its length in bytes.
+fn installation() -> Result<Installation, Error> {
+    use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, RRF_RT_REG_SZ, RegGetValueW, RegOpenKeyExW,
+    };
+    use windows::core::{HSTRING, Owned};
+    let exe = std::env::current_exe().map_err(|_| Error::Registration)?;
+    let mut key = HKEY::default();
+    // SAFETY: key is a valid out pointer. Only an absent key means a first install.
     let status = unsafe {
-        RegGetValueW(
+        RegOpenKeyExW(
             HKEY_CURRENT_USER,
             &HSTRING::from(UNINSTALL_KEY),
-            &HSTRING::from("Inno Setup: App Path"),
-            RRF_RT_REG_SZ,
             None,
-            Some(buffer.as_mut_ptr().cast()),
-            Some(&mut size),
+            KEY_QUERY_VALUE,
+            &mut key,
         )
     };
-    if status.is_err() {
-        return None;
+    if status == ERROR_FILE_NOT_FOUND {
+        return Ok(Installation {
+            portable: true,
+            registered: None,
+        });
     }
-    let len = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
-    Some(PathBuf::from(String::from_utf16_lossy(&buffer[..len])))
+    status.ok().map_err(|_| Error::Registration)?;
+    // SAFETY: we own the key opened above.
+    let key = unsafe { Owned::new(key) };
+    let read = |name: &str| {
+        let mut buffer = [0u16; 1024];
+        let mut size = (buffer.len() * 2) as u32;
+        // SAFETY: the buffer outlives the call and size is its length in bytes.
+        unsafe {
+            RegGetValueW(
+                *key,
+                None,
+                &HSTRING::from(name),
+                RRF_RT_REG_SZ,
+                None,
+                Some(buffer.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        }
+        .ok()
+        .map_err(|_| Error::Registration)?;
+        let value = buffer[..size as usize / 2]
+            .strip_suffix(&[0])
+            .ok_or(Error::Registration)?;
+        if !size.is_multiple_of(2) || value.contains(&0) {
+            return Err(Error::Registration);
+        }
+        String::from_utf16(value).map_err(|_| Error::Registration)
+    };
+    Installation::registered(
+        Path::new(&read("Inno Setup: App Path")?),
+        &read("DisplayVersion")?,
+        &exe,
+    )
 }
 
 #[cfg(not(windows))]
-fn registered_dir() -> Option<PathBuf> {
-    None
-}
-
-fn is_portable() -> bool {
-    let exe = std::env::current_exe().unwrap_or_default();
-    !installed_here(registered_dir().as_deref(), &exe)
+fn installation() -> Result<Installation, Error> {
+    Err(Error::Registration)
 }
 
 /// Another process with this file name, besides this one. Every copy of the app holds the mutex
@@ -364,8 +457,10 @@ pub enum Action {
     /// The check_updates setting; the model persists it.
     Enable(bool),
     CheckNow,
-    /// Install the version the user confirmed.
+    /// Upgrade this installed copy.
     Install(String),
+    /// Install or upgrade the Windows copy from a portable one.
+    InstallOnWindows(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -412,7 +507,7 @@ impl Updater {
         let (actions, receiver) = mpsc::unbounded_channel();
         let (state, view) = watch::channel(View {
             enabled,
-            portable: is_portable(),
+            portable: installation().map_or(true, |i| i.portable),
             ..View::default()
         });
         match client() {
@@ -441,8 +536,9 @@ trait Env: Send + Sync + 'static {
         progress: &mut (dyn FnMut(usize, Option<u64>) + Send),
     ) -> impl Future<Output = Result<Vec<u8>, Error>> + Send;
     fn key(&self) -> Result<PublicKey, Error>;
-    /// Checked before the download and again just before Setup starts.
-    fn may_install(&self) -> Result<(), Error>;
+    fn installation(&self) -> Result<Installation, Error>;
+    fn default_profile(&self) -> bool;
+    fn other_instance(&self) -> bool;
     fn launch(&self, installer: &Path, log: &Path) -> std::io::Result<()>;
 }
 
@@ -483,16 +579,14 @@ impl Env for Live {
     fn key(&self) -> Result<PublicKey, Error> {
         public_key(PUBLIC_KEY_TEXT)
     }
-    fn may_install(&self) -> Result<(), Error> {
-        if is_portable() {
-            Err(Error::Portable)
-        } else if !self.default_profile {
-            Err(Error::Profile)
-        } else if running_elsewhere(APP_EXE) {
-            Err(Error::OtherInstance)
-        } else {
-            Ok(())
-        }
+    fn installation(&self) -> Result<Installation, Error> {
+        installation()
+    }
+    fn default_profile(&self) -> bool {
+        self.default_profile
+    }
+    fn other_instance(&self) -> bool {
+        running_elsewhere(APP_EXE)
     }
     fn launch(&self, installer: &Path, log: &Path) -> std::io::Result<()> {
         std::process::Command::new(installer)
@@ -551,21 +645,29 @@ impl<E: Env> Task<E> {
                     }
                 }
             };
-            match action {
-                Action::Enable(on) => self.state.send_modify(|v| v.enabled = on),
-                Action::CheckNow => self.check(&mut actions, false).await,
-                Action::Install(version) => match self.install(&mut actions, &version).await {
-                    // Setup is replacing this app: take no further commands.
-                    Ok(true) => return,
-                    Ok(false) => {}
-                    Err(error) => {
-                        tracing::warn!(%error, "update install failed");
-                        self.state.send_modify(|v| {
-                            v.busy = false;
-                            v.status = error.to_string();
-                        });
-                    }
-                },
+            let (version, portable) = match action {
+                Action::Enable(on) => {
+                    self.state.send_modify(|v| v.enabled = on);
+                    continue;
+                }
+                Action::CheckNow => {
+                    self.check(&mut actions, false).await;
+                    continue;
+                }
+                Action::Install(version) => (version, false),
+                Action::InstallOnWindows(version) => (version, true),
+            };
+            match self.install(&mut actions, &version, portable).await {
+                // Setup is replacing this app: take no further commands.
+                Ok(true) => return,
+                Ok(false) => {}
+                Err(error) => {
+                    tracing::warn!(%error, "update install failed");
+                    self.state.send_modify(|v| {
+                        v.busy = false;
+                        v.status = error.to_string();
+                    });
+                }
             }
         }
     }
@@ -598,10 +700,21 @@ impl<E: Env> Task<E> {
             return;
         }
         let _ = std::fs::remove_file(&marker);
-        let target = text.lines().next().and_then(|l| Version::parse(l).ok());
+        let mut lines = text.lines();
+        let target = lines.next().and_then(|l| Version::parse(l).ok());
+        let windows = lines.next() == Some("windows");
         let log = self.dir.join(SETUP_LOG).display().to_string();
         if let Some(target) = target
-            && target.cmp_precedence(&self.current).is_gt()
+            && if windows {
+                // The portable copy's version says nothing about the result of Setup.
+                self.env
+                    .installation()
+                    .ok()
+                    .and_then(|i| i.registered)
+                    .is_none_or(|v| target.cmp_precedence(&v).is_gt())
+            } else {
+                target.cmp_precedence(&self.current).is_gt()
+            }
         {
             let text = format!("The update to Sillon {target} did not complete; see {log}");
             tracing::warn!(%target, %log, "update did not complete");
@@ -633,22 +746,41 @@ impl<E: Env> Task<E> {
             });
             return;
         };
-        let result = fetched.and_then(|bytes| parse_manifest(&bytes, &self.current));
+        // Startup may have guessed portable. Classify and validate the offer from one read.
+        let installation = self.env.installation();
+        let was_portable = self.state.borrow().portable;
+        let portable = installation.as_ref().map_or(was_portable, |i| i.portable);
+        let previous = self.available.take().filter(|_| portable == was_portable);
+        let result = fetched.and_then(|bytes| parse_release(&bytes, &self.current, portable));
         let mut notice = None;
         let status = match result {
-            Ok(Some(manifest)) => {
+            // A timer may refresh a manual same-version offer, but never create or replace it.
+            Ok(Some(manifest))
+                if !automatic
+                    || manifest.version.cmp_precedence(&self.current).is_gt()
+                    || previous.as_ref() == Some(&manifest) =>
+            {
                 let text = format!("Sillon {} is available", manifest.version);
-                if !self.notified.contains(&manifest.version) {
+                if manifest.version.cmp_precedence(&self.current).is_gt()
+                    && !self.notified.contains(&manifest.version)
+                {
                     self.notified.push(manifest.version.clone());
                     notice = Some(text.clone());
                 }
-                self.available = Some(manifest);
-                format!("{text}.")
+                // A portable ZIP update may still be useful even when Setup is unavailable.
+                let target = match installation {
+                    Ok(i) if portable => self.check_target(&i, portable, &manifest.version),
+                    Ok(_) => Ok(()),
+                    Err(error) => Err(error),
+                };
+                if let Err(error) = target {
+                    error.to_string()
+                } else {
+                    self.available = Some(manifest);
+                    format!("{text}.")
+                }
             }
-            Ok(None) => {
-                self.available = None;
-                "Sillon is up to date.".into()
-            }
+            Ok(_) => "Sillon is up to date.".into(),
             Err(error) => {
                 tracing::info!(%error, "update check failed");
                 error.to_string()
@@ -658,6 +790,7 @@ impl<E: Env> Task<E> {
         self.state.send_modify(|v| {
             v.busy = false;
             v.status = status;
+            v.portable = portable;
             v.available = available;
             if let Some(text) = notice {
                 notify(v, text);
@@ -665,17 +798,38 @@ impl<E: Env> Task<E> {
         });
     }
 
+    fn check_target(
+        &self,
+        installation: &Installation,
+        portable: bool,
+        target: &Version,
+    ) -> Result<(), Error> {
+        if !self.env.default_profile() {
+            return Err(Error::Profile);
+        }
+        installation.check(portable, target)
+    }
+
+    fn may_install(&self, portable: bool, target: &Version) -> Result<(), Error> {
+        self.check_target(&self.env.installation()?, portable, target)?;
+        if self.env.other_instance() {
+            return Err(Error::OtherInstance);
+        }
+        Ok(())
+    }
+
     /// `Ok(true)`: Setup is running.
     async fn install(
         &mut self,
         actions: &mut mpsc::UnboundedReceiver<Action>,
         version: &str,
+        portable: bool,
     ) -> Result<bool, Error> {
         let manifest = confirmed(self.available.as_ref(), version)?.clone();
-        if self.state.borrow().portable {
-            return Err(Error::Portable);
+        if self.state.borrow().portable != portable {
+            return Err(Error::Changed);
         }
-        self.env.may_install()?;
+        self.may_install(portable, &manifest.version)?;
         let key = self.env.key()?;
         let label = format!("Downloading Sillon {}…", manifest.version);
         self.state.send_modify(|v| {
@@ -704,10 +858,15 @@ impl<E: Env> Task<E> {
         verify(&key, &bytes, &manifest.signature, &manifest.version)?;
         let io = |error: std::io::Error| Error::Io(error.to_string());
         let (held, installer) = handoff(&self.dir, &bytes).map_err(io)?;
-        self.env.may_install()?;
+        self.may_install(portable, &manifest.version)?;
         let log = self.dir.join(SETUP_LOG);
         let marker = self.dir.join(HANDOFF_MARKER);
-        std::fs::write(&marker, manifest.version.to_string()).map_err(io)?;
+        let marker_text = if portable {
+            format!("{}\nwindows", manifest.version)
+        } else {
+            manifest.version.to_string()
+        };
+        std::fs::write(&marker, marker_text).map_err(io)?;
         if let Err(error) = self.env.launch(&installer, &log) {
             let _ = std::fs::remove_file(&marker);
             return Err(io(error));
@@ -1093,6 +1252,21 @@ mod tests {
             std::fs::write(dir.join(APP_EXE), b"exe").unwrap();
         }
         let exe = installed.join(APP_EXE);
+        assert!(
+            !Installation::registered(&installed, "0.1.3", &exe)
+                .unwrap()
+                .portable
+        );
+        let separate =
+            Installation::registered(&installed, "0.1.3", &portable.join(APP_EXE)).unwrap();
+        assert!(separate.portable);
+        assert_eq!(separate.registered, Some(v("0.1.3")));
+        for invalid in ["", "unknown", "0.1", "v0.1.3"] {
+            assert_eq!(
+                Installation::registered(&installed, invalid, &exe),
+                Err(Error::Registration)
+            );
+        }
         let yes = |registered: &Path, exe: &Path| installed_here(Some(registered), exe);
         assert!(yes(&installed, &exe));
         let spelled = installed
@@ -1112,9 +1286,17 @@ mod tests {
         let renamed = installed.join("sillon-copy.exe");
         std::fs::copy(&exe, &renamed).unwrap();
         assert!(!yes(&installed, &renamed));
+        assert_eq!(
+            Installation::registered(&installed, "0.1.3", &renamed),
+            Err(Error::Registration)
+        );
         // A registered folder without the app is no install either.
         std::fs::remove_file(&exe).unwrap();
         assert!(!yes(&installed, &exe));
+        assert_eq!(
+            Installation::registered(&installed, "0.1.3", &portable.join(APP_EXE)),
+            Err(Error::Registration)
+        );
     }
 
     #[cfg(windows)]
@@ -1175,6 +1357,9 @@ mod tests {
     /// A scripted Env: counts requests, holds a manifest request open while `manifest` is None.
     #[derive(Default)]
     struct Shared {
+        installation: Installation,
+        registration_checks: Mutex<VecDeque<Result<Installation, Error>>>,
+        custom_profile: bool,
         manifest: Mutex<Option<Vec<u8>>>,
         installer: Vec<u8>,
         key: String,
@@ -1219,13 +1404,19 @@ mod tests {
         fn key(&self) -> Result<PublicKey, Error> {
             public_key(&self.0.key)
         }
-        fn may_install(&self) -> Result<(), Error> {
-            let n = self.0.checks.fetch_add(1, SeqCst);
-            if n < self.0.allowed.load(SeqCst) {
-                Ok(())
-            } else {
-                Err(Error::OtherInstance)
-            }
+        fn installation(&self) -> Result<Installation, Error> {
+            self.0
+                .registration_checks
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Ok(self.0.installation.clone()))
+        }
+        fn default_profile(&self) -> bool {
+            !self.0.custom_profile
+        }
+        fn other_instance(&self) -> bool {
+            self.0.checks.fetch_add(1, SeqCst) >= self.0.allowed.load(SeqCst)
         }
         fn launch(&self, installer: &Path, log: &Path) -> std::io::Result<()> {
             // Still held: nobody can rewrite or remove it between verification and Setup.
@@ -1255,6 +1446,7 @@ mod tests {
         let fake = Fake(Arc::new(shared));
         let (state, view) = watch::channel(View {
             enabled,
+            portable: fake.0.installation.portable,
             ..View::default()
         });
         let mut task = Task::new(fake.clone(), state, dir.to_owned(), v("0.1.2"));
@@ -1283,6 +1475,267 @@ mod tests {
             allowed: AtomicUsize::new(usize::MAX),
             ..Shared::default()
         }
+    }
+
+    fn portable_release(version: &str, registered: Option<&str>) -> Shared {
+        Shared {
+            installation: Installation {
+                portable: true,
+                registered: registered.map(v),
+            },
+            ..signed_release(version, b"setup bytes")
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn check_recovers_from_unknown_registration_and_binds_the_offer_to_the_new_mode() {
+        let dir = tempfile::tempdir().unwrap();
+        // Startup falls back to portable when it cannot read the registration.
+        let shared = portable_release("0.2.0", None);
+        shared.registration_checks.lock().unwrap().extend([
+            Err(Error::Registration),
+            Ok(Installation {
+                portable: false,
+                registered: Some(v("0.1.2")),
+            }),
+            Err(Error::Registration),
+        ]);
+        let (fake, run) = running(shared, dir.path(), false, &[Action::CheckNow]);
+        settle().await;
+        assert_eq!(run.view.borrow().status, Error::Registration.to_string());
+        assert_eq!(run.view.borrow().available, None);
+
+        run.tx.send(Action::CheckNow).unwrap();
+        settle().await;
+        assert!(!run.view.borrow().portable);
+        assert_eq!(run.view.borrow().available.as_deref(), Some("0.2.0"));
+        run.tx
+            .send(Action::InstallOnWindows("0.2.0".into()))
+            .unwrap();
+        settle().await;
+        assert_eq!(run.view.borrow().status, Error::Changed.to_string());
+
+        run.tx.send(Action::CheckNow).unwrap();
+        settle().await;
+        assert_eq!(run.view.borrow().status, Error::Registration.to_string());
+        assert_eq!(run.view.borrow().available, None);
+        run.tx.send(Action::Install("0.2.0".into())).unwrap();
+        settle().await;
+        assert_eq!(run.view.borrow().status, Error::Changed.to_string());
+
+        run.tx.send(Action::CheckNow).unwrap();
+        run.tx.send(Action::Install("0.2.0".into())).unwrap();
+        settle().await;
+        assert!(run.view.borrow().portable);
+        assert_eq!(run.view.borrow().available.as_deref(), Some("0.2.0"));
+        assert_eq!(run.view.borrow().status, Error::Changed.to_string());
+        assert_eq!(fake.0.downloads.load(SeqCst), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn due_automatic_check_only_keeps_the_same_manual_windows_offer() {
+        let dir = tempfile::tempdir().unwrap();
+        // Check now runs just before the startup timer fires.
+        let (fake, run) = running(
+            portable_release("0.1.2", None),
+            dir.path(),
+            true,
+            &[Action::CheckNow],
+        );
+        settle().await;
+        assert_eq!(fake.0.manifests.load(SeqCst), 2);
+        assert_eq!(run.view.borrow().available.as_deref(), Some("0.1.2"));
+        assert_eq!(run.view.borrow().notice, None);
+
+        // An automatic refresh cannot substitute a different installer at the same version.
+        *fake.0.manifest.lock().unwrap() = Some(manifest_json("0.1.2", SETUP, &some_signature()));
+        tokio::time::advance(CHECK_EVERY).await;
+        settle().await;
+        assert_eq!(fake.0.manifests.load(SeqCst), 3);
+        assert_eq!(run.view.borrow().available, None);
+        assert_eq!(run.view.borrow().notice, None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn portable_current_version_requires_manual_check_and_explicit_windows_consent() {
+        for registered in [None, Some("0.1.1")] {
+            let dir = tempfile::tempdir().unwrap();
+            let (fake, run) = running(portable_release("0.1.2", registered), dir.path(), true, &[]);
+            settle().await;
+            assert_eq!(fake.0.manifests.load(SeqCst), 1);
+            assert_eq!(run.view.borrow().available, None);
+            assert_eq!(run.view.borrow().notice, None);
+            run.tx.send(Action::CheckNow).unwrap();
+            settle().await;
+            assert_eq!(run.view.borrow().available.as_deref(), Some("0.1.2"));
+            assert_eq!(run.view.borrow().notice, None);
+            for stale in [
+                Action::Install("0.1.2".into()),
+                Action::InstallOnWindows("0.1.3".into()),
+            ] {
+                run.tx.send(stale).unwrap();
+                settle().await;
+                assert_eq!(run.view.borrow().status, Error::Changed.to_string());
+                assert_eq!(fake.0.downloads.load(SeqCst), 0);
+            }
+            run.tx
+                .send(Action::InstallOnWindows("0.1.2".into()))
+                .unwrap();
+            settle().await;
+            assert!(run.view.borrow().restarting && run.task.is_finished());
+            assert_eq!(fake.0.downloads.load(SeqCst), 1);
+            assert_eq!(fake.0.checks.load(SeqCst), 2);
+            let launched = fake.0.launched.lock().unwrap().clone();
+            assert_eq!(launched.len(), 1);
+            assert_eq!(std::fs::read(&launched[0].0).unwrap(), b"setup bytes");
+            // Reopening the same portable version cannot mask a failed install.
+            let (_, next) = running(
+                portable_release("0.1.2", registered),
+                dir.path(),
+                false,
+                &[],
+            );
+            settle().await;
+            assert!(next.view.borrow().status.contains("did not complete"));
+            std::fs::write(dir.path().join(HANDOFF_MARKER), "0.1.2\nwindows").unwrap();
+            let (_, next) = running(
+                portable_release("0.1.2", Some("0.1.2")),
+                dir.path(),
+                false,
+                &[],
+            );
+            settle().await;
+            assert!(next.view.borrow().notice.is_none());
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn portable_offers_never_downgrade_either_copy_or_reuse_a_failed_check() {
+        for (latest, registered) in [
+            ("0.1.1", None),
+            ("0.1.2", Some("0.1.2")),
+            ("0.1.2+new", Some("0.1.2+old")),
+            ("0.2.0", Some("0.3.0")),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let (fake, run) = running(
+                portable_release(latest, registered),
+                dir.path(),
+                false,
+                &[Action::CheckNow, Action::InstallOnWindows(latest.into())],
+            );
+            settle().await;
+            assert!(run.view.borrow().available.is_none());
+            assert_eq!(fake.0.downloads.load(SeqCst), 0);
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let (fake, run) = running(
+            portable_release("0.2.0", Some("0.1.2")),
+            dir.path(),
+            true,
+            &[],
+        );
+        settle().await;
+        assert_eq!(run.view.borrow().available.as_deref(), Some("0.2.0"));
+        assert!(run.view.borrow().notice.is_some());
+        *fake.0.manifest.lock().unwrap() = Some(b"bad".to_vec());
+        run.tx.send(Action::CheckNow).unwrap();
+        run.tx
+            .send(Action::InstallOnWindows("0.2.0".into()))
+            .unwrap();
+        settle().await;
+        assert_eq!(run.view.borrow().available, None);
+        assert_eq!(fake.0.downloads.load(SeqCst), 0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn windows_install_rechecks_identity_version_and_safety_before_launch() {
+        let actions = [Action::CheckNow, Action::InstallOnWindows("0.2.0".into())];
+        for (after, expected) in [
+            (
+                Ok(Installation {
+                    portable: false,
+                    registered: Some(v("0.1.2")),
+                }),
+                Error::Changed,
+            ),
+            (
+                Ok(Installation {
+                    portable: true,
+                    registered: Some(v("0.3.0")),
+                }),
+                Error::AlreadyInstalled,
+            ),
+            (Err(Error::Registration), Error::Registration),
+        ] {
+            for downloads in [0, 1] {
+                let dir = tempfile::tempdir().unwrap();
+                let shared = portable_release("0.2.0", None);
+                // Allow the offer and optionally the pre-download check, then change registration.
+                shared.registration_checks.lock().unwrap().extend(
+                    std::iter::repeat_n(Ok(shared.installation.clone()), 1 + downloads)
+                        .chain([after.clone()]),
+                );
+                let (fake, run) = running(shared, dir.path(), false, &actions);
+                settle().await;
+                assert_eq!(run.view.borrow().status, expected.to_string());
+                assert_eq!(fake.0.downloads.load(SeqCst), downloads);
+                assert!(fake.0.launched.lock().unwrap().is_empty());
+                assert!(!dir.path().join(HANDOFF_MARKER).exists());
+            }
+        }
+        for (shared, downloads, error) in [
+            (signed_release("0.2.0", b"setup"), 0, Error::Changed),
+            (
+                Shared {
+                    allowed: AtomicUsize::new(0),
+                    ..portable_release("0.2.0", None)
+                },
+                0,
+                Error::OtherInstance,
+            ),
+            (
+                Shared {
+                    allowed: AtomicUsize::new(1),
+                    ..portable_release("0.2.0", None)
+                },
+                1,
+                Error::OtherInstance,
+            ),
+            (
+                Shared {
+                    installer: b"tampered".to_vec(),
+                    ..portable_release("0.2.0", None)
+                },
+                1,
+                Error::Signature,
+            ),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let (fake, run) = running(shared, dir.path(), false, &actions);
+            settle().await;
+            assert_eq!(run.view.borrow().status, error.to_string());
+            assert_eq!(fake.0.downloads.load(SeqCst), downloads);
+            assert!(fake.0.launched.lock().unwrap().is_empty());
+            assert!(!dir.path().join(HANDOFF_MARKER).exists());
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn portable_custom_profile_can_check_but_cannot_install() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut shared = portable_release("0.2.0", None);
+        shared.custom_profile = true;
+        let (fake, run) = running(shared, dir.path(), false, &[Action::CheckNow]);
+        settle().await;
+        assert_eq!(run.view.borrow().status, Error::Profile.to_string());
+        assert!(run.view.borrow().notice.is_some());
+        assert_eq!(run.view.borrow().available, None);
+        run.tx
+            .send(Action::InstallOnWindows("0.2.0".into()))
+            .unwrap();
+        settle().await;
+        assert_eq!(fake.0.downloads.load(SeqCst), 0);
     }
 
     #[tokio::test(start_paused = true)]

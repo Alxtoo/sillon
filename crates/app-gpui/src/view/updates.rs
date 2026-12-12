@@ -16,25 +16,35 @@ impl View {
             )
             .disabled(blocked),
         );
+        let portable = u.portable;
         if let Some(version) = u.available.clone() {
-            actions = actions.child(if u.portable {
-                Button::element("updates-releases", "Open Releases")
-                    .disabled(blocked)
-                    .on_click(cx.listener(|s, _, _, cx| {
-                        if !crate::native::open_releases() {
-                            s.settings_native_error("Could not open Releases in the browser.", cx);
-                        }
-                    }))
+            let (id, label, title, detail, confirm) = if portable {
+                (
+                    "updates-install-windows",
+                    "Install on Windows".to_string(),
+                    format!("Install Sillon {version} on Windows?"),
+                    "Playback stops and Sillon closes. Setup installs or upgrades the Windows copy and starts it. Your portable folder stays unchanged.",
+                    "Install on Windows",
+                )
             } else {
-                Button::element("updates-install", format!("Install {version} and restart"))
+                (
+                    "updates-install",
+                    format!("Install {version} and restart"),
+                    format!("Install Sillon {version} and restart?"),
+                    "Sillon closes, installs the update and starts again. Playback stops.",
+                    "Install and restart",
+                )
+            };
+            actions = actions.child(
+                Button::element(id, label)
                     .primary()
                     .disabled(blocked)
                     .on_click(cx.listener(move |_, _, w, cx| {
                         let answer = w.prompt(
                             PromptLevel::Info,
-                            &format!("Install Sillon {version} and restart?"),
-                            Some("Sillon closes, installs the update and starts again. Playback stops."),
-                            &[PromptButton::ok("Install and restart"), PromptButton::cancel("Cancel")],
+                            &title,
+                            Some(detail),
+                            &[PromptButton::ok(confirm), PromptButton::cancel("Cancel")],
                             cx,
                         );
                         let version = version.clone();
@@ -43,16 +53,35 @@ impl View {
                                 return;
                             }
                             let _ = this.update(cx, |s, cx| {
-                                // Only the version this dialog named; the runtime checks it again.
-                                let shown = s.updates.as_ref().and_then(|u| u.available.as_deref());
-                                if shown == Some(version.as_str()) {
-                                    s.send(UiCommand::Update(Action::Install(version)), cx);
+                                if s.updates.as_ref().is_some_and(|shown| {
+                                    !shown.busy
+                                        && !shown.restarting
+                                        && shown.portable == portable
+                                        && shown.available.as_deref() == Some(version.as_str())
+                                }) {
+                                    let action = if portable {
+                                        Action::InstallOnWindows(version)
+                                    } else {
+                                        Action::Install(version)
+                                    };
+                                    s.send(UiCommand::Update(action), cx);
                                 }
                             });
                         })
                         .detach();
-                    }))
-            });
+                    })),
+            );
+        }
+        if portable {
+            actions = actions.child(
+                Button::element("updates-releases", "Open Releases")
+                    .disabled(blocked)
+                    .on_click(cx.listener(|s, _, _, cx| {
+                        if !crate::native::open_releases() {
+                            s.settings_native_error("Could not open Releases in the browser.", cx);
+                        }
+                    })),
+            );
         }
         div()
             .flex()
@@ -73,6 +102,12 @@ impl View {
                 "updates-help",
                 "Checks GitHub Releases shortly after start and then daily. Nothing is installed until you confirm.",
             ))
+            .when(portable, |d| {
+                d.child(settings::text(
+                    "updates-portable",
+                    "You’re running a portable copy. Choose Check now to see if you can install or upgrade the Windows copy.",
+                ))
+            })
             .when(!u.status.is_empty(), |d| {
                 d.child(live(settings::text("updates-status", u.status.clone()), false))
             })
@@ -141,7 +176,7 @@ mod tests {
             cmd.pop(),
             Some(UiCommand::Update(Action::Install("9.0.1".into())))
         );
-        // Busy disables the actions; a portable copy offers Releases instead of Setup.
+        // Busy disables the actions.
         push(
             cx,
             Updates {
@@ -151,17 +186,57 @@ mod tests {
         );
         click(cx, "updates-check");
         assert_eq!(cmd.pop(), None);
+        let portable = Updates {
+            portable: true,
+            ..available.clone()
+        };
         push(
             cx,
             Updates {
-                portable: true,
-                ..available.clone()
+                available: None,
+                ..portable.clone()
             },
         );
         cx.update(|w, _| {
             assert!(find(w, &[], &"updates-install".into()).is_none());
+            assert!(find(w, &[], &"updates-install-windows".into()).is_none());
             assert!(find(w, &[], &"updates-releases".into()).is_some());
         });
+        push(cx, portable.clone());
+        cx.update(|w, _| {
+            assert!(find(w, &[], &"updates-install".into()).is_none());
+            assert!(find(w, &[], &"updates-releases".into()).is_some());
+        });
+        click(cx, "updates-install-windows");
+        cx.simulate_prompt_answer("Cancel");
+        cx.run_until_parked();
+        assert_eq!(cmd.pop(), None);
+        for stale in [
+            available.clone(),
+            Updates {
+                available: Some("9.0.1".into()),
+                ..portable.clone()
+            },
+            Updates {
+                busy: true,
+                ..portable.clone()
+            },
+        ] {
+            push(cx, portable.clone());
+            click(cx, "updates-install-windows");
+            push(cx, stale);
+            cx.simulate_prompt_answer("Install on Windows");
+            cx.run_until_parked();
+            assert_eq!(cmd.pop(), None);
+        }
+        push(cx, portable);
+        click(cx, "updates-install-windows");
+        cx.simulate_prompt_answer("Install on Windows");
+        cx.run_until_parked();
+        assert_eq!(
+            cmd.pop(),
+            Some(UiCommand::Update(Action::InstallOnWindows("9.0.0".into())))
+        );
         push(
             cx,
             Updates {

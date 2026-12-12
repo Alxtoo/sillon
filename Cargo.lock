@@ -10417,7 +10417,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-app-runtime"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "image",
@@ -10444,7 +10444,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "regex",
  "rusqlite",
@@ -10464,7 +10464,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-extensions"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -10482,7 +10482,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-integrations"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "discord-rich-presence",
  "md-5 0.11.0",
@@ -10502,7 +10502,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-player"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "libloading",
  "serde",
@@ -10517,7 +10517,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-revamped"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "cookie",
@@ -10537,7 +10537,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-revamped-gpui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -10561,7 +10561,7 @@ dependencies = [
 
 [[package]]
 name = "ytm-stream"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
